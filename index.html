@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenTalk - Connect the World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#20283a}
+.app{height:100vh;display:flex;max-width:1500px;margin:auto;background:white}
+.sidebar{width:300px;border-right:1px solid #e8ebf2;padding:22px;display:flex;flex-direction:column}
+.logo{font-size:25px;font-weight:bold;color:#4968e8;margin-bottom:8px}
+.tagline{font-size:12px;color:#929bad;margin-bottom:25px}
+.search{width:100%;padding:12px;border:1px solid #e6e9f0;border-radius:10px;margin-bottom:20px}
+.section{font-size:12px;color:#929bad;margin:12px 0}
+.contact{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:12px;cursor:pointer}
+.contact:hover,.contact.active{background:#edf1ff}
+.avatar{width:42px;height:42px;border-radius:50%;background:#e2e8ff;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#4968e8;flex-shrink:0}
+.contact-info{flex:1;min-width:0}
+.contact-name{font-weight:bold;font-size:14px}
+.contact-last{font-size:12px;color:#929bad;margin-top:5px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.header{height:76px;border-bottom:1px solid #e8ebf2;display:flex;align-items:center;padding:0 25px;gap:12px}
+.header small{color:#24ae78}
+.messages{flex:1;padding:25px;overflow-y:auto;background:#fafbfe}
+.msg{max-width:70%;margin-bottom:18px}
+.msg p{background:white;border:1px solid #edf0f5;padding:13px 16px;border-radius:14px;margin:5px 0;font-size:14px;line-height:1.5}
+.msg.mine{margin-left:auto}
+.msg.mine p{background:#4968e8;color:white;border:0}
+.msg small{font-size:11px;color:#929bad}
+.composer{padding:18px 22px;border-top:1px solid #e8ebf2;display:flex;gap:10px}
+.composer input{flex:1;min-width:0;border:1px solid #e4e8f0;border-radius:12px;padding:14px;font-size:14px;outline:none}
+button{border:0;background:#4968e8;color:white;border-radius:10px;padding:0 22px;cursor:pointer;font-weight:bold}
+button:hover{background:#3554d3}
+.right{width:210px;border-left:1px solid #e8ebf2;padding:25px;text-align:center}
+.right .avatar{width:75px;height:75px;margin:25px auto 12px;font-size:25px}
+.right p{font-size:12px;color:#929bad}
+@media(max-width:850px){.right{display:none}.sidebar{width:250px}}
+@media(max-width:560px){.sidebar{width:85px;padding:12px 8px}.logo{font-size:17px}.tagline,.search,.section,.contact-info{display:none}.contact{justify-content:center;padding:12px 0}.header{padding:0 14px}.messages{padding:15px}.composer{padding:12px}.msg{max-width:88%}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="logo">🌍 OpenTalk</div>
+<div class="tagline">Connect the World. No Borders.</div>
+<input class="search" id="search" placeholder="Search contacts..." oninput="filterContacts()">
+<div class="section">MESSAGES</div>
+<div id="contacts">
+<div class="contact active" onclick="selectChat('Alice','A','Hello! Welcome to OpenTalk.')">
+<div class="avatar">A</div><div class="contact-info"><div class="contact-name">Alice</div><div class="contact-last">Hello! Welcome to OpenTalk.</div></div>
+</div>
+<div class="contact" onclick="selectChat('Michael','M','Nice to meet you!')">
+<div class="avatar">M</div><div class="contact-info"><div class="contact-name">Michael</div><div class="contact-last">Nice to meet you!</div></div>
+</div>
+<div class="contact" onclick="selectChat('Sophia','S','How are you today?')">
+<div class="avatar">S</div><div class="contact-info"><div class="contact-name">Sophia</div><div class="contact-last">How are you today?</div></div>
+</div>
+</div>
+<div class="section">GLOBAL COMMUNITY</div>
+<div style="font-size:12px;color:#929bad;line-height:1.7">Connecting people across the world, one message at a time.</div>
+</aside>
+<main class="main">
+<header class="header">
+<div class="avatar" id="headAvatar">A</div>
+<div><strong id="headName">Alice</strong><br><small>● Demo conversation</small></div>
+</header>
+<div class="messages" id="messages">
+<div class="msg"><small>Alice · Welcome</small><p>Hello! Welcome to OpenTalk. 🌍</p></div>
+<div class="msg"><small>Alice</small><p>Let's connect the world together!</p></div>
+<div class="msg mine"><small>You · Just now</small><p>Great! Happy to be here.</p></div>
+</div>
+<form class="composer" id="chatForm">
+<input id="messageInput" placeholder="Write a message..." autocomplete="off">
+<button type="submit">Send</button>
+</form>
+</main>
+<aside class="right">
+<div style="font-weight:bold">Contact Profile</div>
+<div class="avatar" id="profileAvatar">A</div>
+<strong id="profileName">Alice</strong>
+<p>OpenTalk Member</p>
+<p>🌍 Connecting the world</p>
+</aside>
+</div>
+<script>
+let currentName="Alice";
+function selectChat(name,letter,greeting){
+currentName=name;
+document.getElementById("headName").textContent=name;
+document.getElementById("headAvatar").textContent=letter;
+document.getElementById("profileAvatar").textContent=letter;
+document.getElementById("profileName").textContent=name;
+document.querySelectorAll(".contact").forEach(el=>el.classList.toggle("active",el.querySelector(".contact-name").textContent===name));
+document.getElementById("messages").innerHTML='<div class="msg"><small>'+name+'</small><p>'+greeting+'</p></div>';
+}
+document.getElementById("chatForm").addEventListener("submit",function(e){
+e.preventDefault();
+const input=document.getElementById("messageInput");
+const value=input.value.trim();
+if(!value)return;
+const msg=document.createElement("div");
+msg.className="msg mine";
+const label=document.createElement("small");
+label.textContent="You · Just now";
+const p=document.createElement("p");
+p.textContent=value;
+msg.append(label,p);
+document.getElementById("messages").appendChild(msg);
+document.getElementById("messages").scrollTop=999999;
+input.value="";
+});
+function filterContacts(){
+const q=document.getElementById("search").value.toLowerCase();
+document.querySelectorAll(".contact").forEach(el=>{
+el.style.display=el.querySelector(".contact-name").textContent.toLowerCase().includes(q)?"flex":"none";
+});
+}
+</script>
+</body>
+</html>
