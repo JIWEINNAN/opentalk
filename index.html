@@ -2054,6 +2054,41 @@
     const MAX_CHAT_ATTACHMENT_SIZE = 10 * 1024 * 1024;
     let selectedChatAttachment = null;
 
+    // Chat status helper. Keep connection and send errors visible in the header.
+    function setChatStatus(text, isError) {
+      if (!chatStatus) return;
+      chatStatus.textContent = text || "";
+      chatStatus.className = "chat-status" + (isError ? " error" : "");
+    }
+
+    // Close the previous private conversation when switching chats or logging out.
+    function stopPrivateChat() {
+      activeChatGeneration += 1;
+      activeFriend = null;
+      activeChatLoading = false;
+      pendingRealtimeMessages = [];
+      renderedMessageIds.clear();
+
+      if (activeChatChannel) {
+        const channelToRemove = activeChatChannel;
+        activeChatChannel = null;
+        supabaseClient.removeChannel(channelToRemove).catch(function(error) {
+          console.warn("Could not remove previous chat channel:", error);
+        });
+      }
+    }
+
+    // Format message timestamps for display.
+    function formatMessageTime(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return date.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
     const ALLOWED_CHAT_ATTACHMENT_TYPES = new Set([
       "image/jpeg",
       "image/png",
