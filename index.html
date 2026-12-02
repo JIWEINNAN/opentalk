@@ -1,357 +1,533 @@
 
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="OpenTalk - Connect the World. No Borders.">
   <title>OpenTalk - Connect the World</title>
+
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: #f3f5f9;
-      color: #202638;
+      background: #f3f5fa;
+      color: #20283a;
     }
+
     .app {
+      min-height: 100vh;
       display: flex;
-      height: 100vh;
-      max-width: 1200px;
+      max-width: 1500px;
       margin: auto;
       background: white;
-      box-shadow: 0 5px 30px #00000012;
     }
+
+    /* Left sidebar */
     .sidebar {
-      width: 320px;
-      border-right: 1px solid #e8eaf0;
+      width: 300px;
+      flex-shrink: 0;
+      border-right: 1px solid #e8ebf2;
+      padding: 22px;
       display: flex;
       flex-direction: column;
     }
-    .brand {
-      padding: 24px;
+
+    .logo {
       font-size: 25px;
       font-weight: bold;
-      color: #3867ed;
+      color: #4968e8;
+      margin-bottom: 8px;
     }
-    .search { padding: 0 18px 18px; }
-    .search input {
+
+    .tagline {
+      font-size: 12px;
+      color: #929bad;
+      margin-bottom: 25px;
+    }
+
+    .search {
       width: 100%;
       padding: 12px;
-      border: 1px solid #e1e4eb;
-      border-radius: 9px;
+      border: 1px solid #e6e9f0;
+      border-radius: 10px;
+      margin-bottom: 20px;
       font-size: 14px;
+      outline: none;
     }
-    .section-title {
-      padding: 10px 20px;
-      color: #9299a8;
+
+    .search:focus {
+      border-color: #4968e8;
+    }
+
+    .section {
       font-size: 12px;
-      font-weight: bold;
+      color: #929bad;
+      margin: 12px 0;
     }
-    .contacts { overflow-y: auto; }
+
+    #contacts {
+      overflow-y: auto;
+    }
+
     .contact {
+      width: 100%;
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 15px 20px;
+      padding: 13px 10px;
+      border: 0;
+      border-radius: 12px;
+      background: white;
+      color: inherit;
+      text-align: left;
       cursor: pointer;
-      border-left: 3px solid transparent;
+      margin-bottom: 4px;
     }
-    .contact:hover, .contact.active {
-      background: #f0f4ff;
-      border-left-color: #3867ed;
+
+    .contact:hover,
+    .contact.active {
+      background: #edf1ff;
     }
+
     .avatar {
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      background: #dce5ff;
-      display: grid;
-      place-items: center;
-      color: #3867ed;
+      background: #e2e8ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-weight: bold;
+      color: #4968e8;
       flex-shrink: 0;
     }
-    .contact-info { flex: 1; min-width: 0; }
-    .contact-info strong { display: block; font-size: 14px; }
-    .contact-info small {
-      display: block;
-      color: #9299a8;
-      margin-top: 5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .chat {
+
+    .contact-info {
       flex: 1;
       min-width: 0;
+    }
+
+    .contact-name {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .contact-last {
+      font-size: 12px;
+      color: #929bad;
+      margin-top: 5px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .community {
+      font-size: 12px;
+      color: #929bad;
+      line-height: 1.7;
+      margin-top: 5px;
+    }
+
+    /* Main chat */
+    .main {
+      flex: 1;
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
-    .chat-header {
-      padding: 18px 24px;
-      border-bottom: 1px solid #e8eaf0;
-      font-weight: bold;
+
+    .header {
+      height: 76px;
+      flex-shrink: 0;
+      border-bottom: 1px solid #e8ebf2;
+      display: flex;
+      align-items: center;
+      padding: 0 25px;
+      gap: 12px;
     }
+
+    .header small {
+      color: #24ae78;
+    }
+
     .messages {
       flex: 1;
+      min-height: 300px;
       padding: 25px;
       overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      background: #fafbfe;
     }
-    .message {
+
+    .msg {
       max-width: 70%;
-      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+
+    .msg p {
+      background: white;
+      border: 1px solid #edf0f5;
+      padding: 13px 16px;
       border-radius: 14px;
-      background: #f0f2f7;
+      margin: 5px 0;
+      font-size: 14px;
       line-height: 1.5;
+      overflow-wrap: anywhere;
     }
-    .message.mine {
-      align-self: flex-end;
-      background: #3867ed;
+
+    .msg.mine {
+      margin-left: auto;
+    }
+
+    .msg.mine p {
+      background: #4968e8;
       color: white;
+      border: 0;
     }
-    .message small {
-      display: block;
-      margin-top: 5px;
-      opacity: .65;
-      font-size: 10px;
+
+    .msg small {
+      font-size: 11px;
+      color: #929bad;
     }
+
+    /* Message input */
     .composer {
+      padding: 18px 22px;
+      border-top: 1px solid #e8ebf2;
       display: flex;
       gap: 10px;
-      padding: 18px;
-      border-top: 1px solid #e8eaf0;
     }
+
     .composer input {
       flex: 1;
       min-width: 0;
-      padding: 13px;
-      border: 1px solid #e1e4eb;
-      border-radius: 9px;
+      border: 1px solid #e4e8f0;
+      border-radius: 12px;
+      padding: 14px;
       font-size: 14px;
+      outline: none;
     }
-    button {
+
+    .composer input:focus {
+      border-color: #4968e8;
+    }
+
+    .send-button {
       border: 0;
-      background: #3867ed;
+      background: #4968e8;
       color: white;
+      border-radius: 10px;
       padding: 0 22px;
-      border-radius: 9px;
       cursor: pointer;
-      font-size: 14px;
+      font-weight: bold;
     }
-    button:hover { background: #2852cf; }
-    @media (max-width: 650px) {
-      .sidebar { width: 105px; }
-      .brand { padding: 20px 10px; font-size: 18px; }
-      .search { padding: 0 8px 12px; }
-      .contact { padding: 14px 8px; justify-content: center; }
-      .contact-info, .section-title { display: none; }
-      .messages { padding: 15px; }
+
+    .send-button:hover {
+      background: #3554d3;
+    }
+
+    /* Right profile panel */
+    .right {
+      width: 210px;
+      flex-shrink: 0;
+      border-left: 1px solid #e8ebf2;
+      padding: 25px;
+      text-align: center;
+    }
+
+    .profile-title {
+      font-weight: bold;
+    }
+
+    .right .avatar {
+      width: 75px;
+      height: 75px;
+      margin: 25px auto 12px;
+      font-size: 25px;
+    }
+
+    .right p {
+      font-size: 12px;
+      color: #929bad;
+    }
+
+    /* Mobile layout */
+    @media (max-width: 850px) {
+      .right {
+        display: none;
+      }
+
+      .sidebar {
+        width: 250px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .sidebar {
+        width: 85px;
+        padding: 12px 8px;
+      }
+
+      .logo {
+        font-size: 17px;
+      }
+
+      .tagline,
+      .search,
+      .section,
+      .contact-info,
+      .community {
+        display: none;
+      }
+
+      .contact {
+        justify-content: center;
+        padding: 12px 0;
+      }
+
+      .header {
+        padding: 0 14px;
+      }
+
+      .messages {
+        padding: 15px;
+      }
+
+      .composer {
+        padding: 12px;
+      }
+
+      .msg {
+        max-width: 88%;
+      }
     }
   </style>
 </head>
+
 <body>
   <div class="app">
+
+    <!-- Left sidebar -->
     <aside class="sidebar">
-      <div class="brand">OpenTalk</div>
-      <div class="search">
-        <input id="search" placeholder="搜索联系人..." oninput="filterContacts()">
-      </div>
-      <div class="section-title">MESSAGES</div>
-      <div class="contacts" id="contacts">
-        <div class="contact active" onclick="selectChat('Alice')">
+      <div class="logo">🌍 OpenTalk</div>
+      <div class="tagline">Connect the World. No Borders.</div>
+
+      <input
+        class="search"
+        id="search"
+        type="search"
+        placeholder="Search contacts..."
+        autocomplete="off"
+        aria-label="Search contacts"
+      >
+
+      <div class="section">MESSAGES</div>
+
+      <div id="contacts">
+
+        <button class="contact active" type="button" data-contact="Alice">
           <div class="avatar">A</div>
-          <div class="contact-info"><strong>Alice</strong><small>你好，很高兴认识你！</small></div>
-        </div>
-        <div class="contact" onclick="selectChat('Michael')">
+          <div class="contact-info">
+            <div class="contact-name">Alice</div>
+            <div class="contact-last">Hello! Welcome to OpenTalk.</div>
+          </div>
+        </button>
+
+        <button class="contact" type="button" data-contact="Michael">
           <div class="avatar">M</div>
-          <div class="contact-info"><strong>Michael</strong><small>See you soon!</small></div>
-        </div>
-        <div class="contact" onclick="selectChat('Sophia')">
+          <div class="contact-info">
+            <div class="contact-name">Michael</div>
+            <div class="contact-last">Nice to meet you!</div>
+          </div>
+        </button>
+
+        <button class="contact" type="button" data-contact="Sophia">
           <div class="avatar">S</div>
-          <div class="contact-info"><strong>Sophia</strong><small>Let's connect!</small></div>
-        </div>
+          <div class="contact-info">
+            <div class="contact-name">Sophia</div>
+            <div class="contact-last">How are you today?</div>
+          </div>
+        </button>
+
+      </div>
+
+      <div class="section">GLOBAL COMMUNITY</div>
+
+      <div class="community">
+        Connecting people across the world, one message at a time.
       </div>
     </aside>
 
-    <main class="chat">
-      <div class="chat-header" id="chatName">Alice</div>
-      <div class="messages" id="messages">
-        <div class="message">你好！欢迎来到 OpenTalk！<small>09:30</small></div>
-        <div class="message mine">很高兴认识你！<small>09:31</small></div>
-        <div class="message">让世界没有边界！<small>09:32</small></div>
+    <!-- Main chat area -->
+    <main class="main">
+
+      <header class="header">
+        <div class="avatar" id="headAvatar">A</div>
+
+        <div>
+          <strong id="headName">Alice</strong>
+          <br>
+          <small>● Demo conversation</small>
+        </div>
+      </header>
+
+      <div class="messages" id="messages" aria-live="polite">
       </div>
-      <div class="composer">
-        <input id="messageInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter') sendMessage()">
-        <button onclick="sendMessage()">发送</button>
-      </div>
+
+      <form class="composer" id="chatForm">
+        <input
+          id="messageInput"
+          type="text"
+          placeholder="Write a message..."
+          autocomplete="off"
+          aria-label="Write a message"
+        >
+        <button class="send-button" type="submit">Send</button>
+      </form>
+
     </main>
+
+    <!-- Right profile area -->
+    <aside class="right">
+      <div class="profile-title">Contact Profile</div>
+
+      <div class="avatar" id="profileAvatar">A</div>
+
+      <strong id="profileName">Alice</strong>
+
+      <p>OpenTalk Member</p>
+      <p>🌍 Connecting the world</p>
+    </aside>
+
   </div>
 
   <script>
-    function sendMessage() {
-      const input = document.getElementById('messageInput');
-      const text = input.value.trim();
-      if (!text) return;
+    // Demo conversations for each contact
+    const conversations = {
+      Alice: [
+        { sender: "Alice", text: "Hello! Welcome to OpenTalk. 🌍" },
+        { sender: "Alice", text: "Let's connect the world together!" },
+        { sender: "You", text: "Great! Happy to be here." }
+      ],
 
-      const message = document.createElement('div');
-      message.className = 'message mine';
-      message.textContent = text;
+      Michael: [
+        { sender: "Michael", text: "Nice to meet you!" }
+      ],
 
-      const time = document.createElement('small');
-      time.textContent = new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit'
+      Sophia: [
+        { sender: "Sophia", text: "How are you today?" }
+      ]
+    };
+
+    let currentName = "Alice";
+
+    const contacts = document.querySelectorAll(".contact");
+    const messages = document.getElementById("messages");
+
+    // Display conversation messages
+    function renderMessages() {
+      messages.innerHTML = "";
+
+      conversations[currentName].forEach(item => {
+        const msg = document.createElement("div");
+
+        msg.className =
+          item.sender === "You" ? "msg mine" : "msg";
+
+        const label = document.createElement("small");
+        label.textContent = item.sender;
+
+        const paragraph = document.createElement("p");
+        paragraph.textContent = item.text;
+
+        msg.appendChild(label);
+        msg.appendChild(paragraph);
+
+        messages.appendChild(msg);
       });
-      message.appendChild(time);
 
-      document.getElementById('messages').appendChild(message);
-      input.value = '';
-      document.getElementById('messages').scrollTop =
-        document.getElementById('messages').scrollHeight;
+      messages.scrollTop = messages.scrollHeight;
     }
 
+    // Switch between contacts
     function selectChat(name) {
-      document.getElementById('chatName').textContent = name;
-      document.getElementById('messages').innerHTML =
-        '<div class="message">你好！欢迎来到 OpenTalk！</div>';
-      document.querySelectorAll('.contact').forEach(item =>
-        item.classList.remove('active')
-      );
-      event.currentTarget.classList.add('active');
+      if (!conversations[name]) return;
+
+      currentName = name;
+
+      const letter = name.charAt(0);
+
+      document.getElementById("headName").textContent = name;
+      document.getElementById("headAvatar").textContent = letter;
+
+      document.getElementById("profileAvatar").textContent = letter;
+      document.getElementById("profileName").textContent = name;
+
+      contacts.forEach(contact => {
+        contact.classList.toggle(
+          "active",
+          contact.dataset.contact === name
+        );
+      });
+
+      renderMessages();
     }
 
+    // Click a contact
+    contacts.forEach(contact => {
+      contact.addEventListener("click", function() {
+        selectChat(this.dataset.contact);
+      });
+    });
+
+    // Search contacts
     function filterContacts() {
-      const keyword = document.getElementById('search').value.toLowerCase();
-      document.querySelectorAll('.contact').forEach(item => {
-        item.style.display =
-          item.textContent.toLowerCase().includes(keyword) ? 'flex' : 'none';
+      const keyword = document
+        .getElementById("search")
+        .value
+        .trim()
+        .toLowerCase();
+
+      contacts.forEach(contact => {
+        const name = contact.dataset.contact.toLowerCase();
+
+        contact.style.display =
+          name.includes(keyword) ? "flex" : "none";
       });
     }
-  </script>
-</body>
-</html>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OpenTalk - Connect the World</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#20283a}
-.app{height:100vh;display:flex;max-width:1500px;margin:auto;background:white}
-.sidebar{width:300px;border-right:1px solid #e8ebf2;padding:22px;display:flex;flex-direction:column}
-.logo{font-size:25px;font-weight:bold;color:#4968e8;margin-bottom:8px}
-.tagline{font-size:12px;color:#929bad;margin-bottom:25px}
-.search{width:100%;padding:12px;border:1px solid #e6e9f0;border-radius:10px;margin-bottom:20px}
-.section{font-size:12px;color:#929bad;margin:12px 0}
-.contact{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:12px;cursor:pointer}
-.contact:hover,.contact.active{background:#edf1ff}
-.avatar{width:42px;height:42px;border-radius:50%;background:#e2e8ff;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#4968e8;flex-shrink:0}
-.contact-info{flex:1;min-width:0}
-.contact-name{font-weight:bold;font-size:14px}
-.contact-last{font-size:12px;color:#929bad;margin-top:5px}
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-.header{height:76px;border-bottom:1px solid #e8ebf2;display:flex;align-items:center;padding:0 25px;gap:12px}
-.header small{color:#24ae78}
-.messages{flex:1;padding:25px;overflow-y:auto;background:#fafbfe}
-.msg{max-width:70%;margin-bottom:18px}
-.msg p{background:white;border:1px solid #edf0f5;padding:13px 16px;border-radius:14px;margin:5px 0;font-size:14px;line-height:1.5}
-.msg.mine{margin-left:auto}
-.msg.mine p{background:#4968e8;color:white;border:0}
-.msg small{font-size:11px;color:#929bad}
-.composer{padding:18px 22px;border-top:1px solid #e8ebf2;display:flex;gap:10px}
-.composer input{flex:1;min-width:0;border:1px solid #e4e8f0;border-radius:12px;padding:14px;font-size:14px;outline:none}
-button{border:0;background:#4968e8;color:white;border-radius:10px;padding:0 22px;cursor:pointer;font-weight:bold}
-button:hover{background:#3554d3}
-.right{width:210px;border-left:1px solid #e8ebf2;padding:25px;text-align:center}
-.right .avatar{width:75px;height:75px;margin:25px auto 12px;font-size:25px}
-.right p{font-size:12px;color:#929bad}
-@media(max-width:850px){.right{display:none}.sidebar{width:250px}}
-@media(max-width:560px){.sidebar{width:85px;padding:12px 8px}.logo{font-size:17px}.tagline,.search,.section,.contact-info{display:none}.contact{justify-content:center;padding:12px 0}.header{padding:0 14px}.messages{padding:15px}.composer{padding:12px}.msg{max-width:88%}}
-</style>
-</head>
-<body>
-<div class="app">
-<aside class="sidebar">
-<div class="logo">🌍 OpenTalk</div>
-<div class="tagline">Connect the World. No Borders.</div>
-<input class="search" id="search" placeholder="Search contacts..." oninput="filterContacts()">
-<div class="section">MESSAGES</div>
-<div id="contacts">
-<div class="contact active" onclick="selectChat('Alice','A','Hello! Welcome to OpenTalk.')">
-<div class="avatar">A</div><div class="contact-info"><div class="contact-name">Alice</div><div class="contact-last">Hello! Welcome to OpenTalk.</div></div>
-</div>
-<div class="contact" onclick="selectChat('Michael','M','Nice to meet you!')">
-<div class="avatar">M</div><div class="contact-info"><div class="contact-name">Michael</div><div class="contact-last">Nice to meet you!</div></div>
-</div>
-<div class="contact" onclick="selectChat('Sophia','S','How are you today?')">
-<div class="avatar">S</div><div class="contact-info"><div class="contact-name">Sophia</div><div class="contact-last">How are you today?</div></div>
-</div>
-</div>
-<div class="section">GLOBAL COMMUNITY</div>
-<div style="font-size:12px;color:#929bad;line-height:1.7">Connecting people across the world, one message at a time.</div>
-</aside>
-<main class="main">
-<header class="header">
-<div class="avatar" id="headAvatar">A</div>
-<div><strong id="headName">Alice</strong><br><small>● Demo conversation</small></div>
-</header>
-<div class="messages" id="messages">
-<div class="msg"><small>Alice · Welcome</small><p>Hello! Welcome to OpenTalk. 🌍</p></div>
-<div class="msg"><small>Alice</small><p>Let's connect the world together!</p></div>
-<div class="msg mine"><small>You · Just now</small><p>Great! Happy to be here.</p></div>
-</div>
-<form class="composer" id="chatForm">
-<input id="messageInput" placeholder="Write a message..." autocomplete="off">
-<button type="submit">Send</button>
-</form>
-</main>
-<aside class="right">
-<div style="font-weight:bold">Contact Profile</div>
-<div class="avatar" id="profileAvatar">A</div>
-<strong id="profileName">Alice</strong>
-<p>OpenTalk Member</p>
-<p>🌍 Connecting the world</p>
-</aside>
-</div>
-<script>
-let currentName="Alice";
-function selectChat(name,letter,greeting){
-currentName=name;
-document.getElementById("headName").textContent=name;
-document.getElementById("headAvatar").textContent=letter;
-document.getElementById("profileAvatar").textContent=letter;
-document.getElementById("profileName").textContent=name;
-document.querySelectorAll(".contact").forEach(el=>el.classList.toggle("active",el.querySelector(".contact-name").textContent===name));
-document.getElementById("messages").innerHTML='<div class="msg"><small>'+name+'</small><p>'+greeting+'</p></div>';
-}
-document.getElementById("chatForm").addEventListener("submit",function(e){
-e.preventDefault();
-const input=document.getElementById("messageInput");
-const value=input.value.trim();
-if(!value)return;
-const msg=document.createElement("div");
-msg.className="msg mine";
-const label=document.createElement("small");
-label.textContent="You · Just now";
-const p=document.createElement("p");
-p.textContent=value;
-msg.append(label,p);
-document.getElementById("messages").appendChild(msg);
-document.getElementById("messages").scrollTop=999999;
-input.value="";
-});
-function filterContacts(){
-const q=document.getElementById("search").value.toLowerCase();
-document.querySelectorAll(".contact").forEach(el=>{
-el.style.display=el.querySelector(".contact-name").textContent.toLowerCase().includes(q)?"flex":"none";
-});
-}
-</script>
+    document
+      .getElementById("search")
+      .addEventListener("input", filterContacts);
+
+    // Send a message
+    document
+      .getElementById("chatForm")
+      .addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const input = document.getElementById("messageInput");
+        const value = input.value.trim();
+
+        if (!value) return;
+
+        conversations[currentName].push({
+          sender: "You",
+          text: value
+        });
+
+        input.value = "";
+
+        renderMessages();
+        input.focus();
+      });
+
+    // Load the first conversation
+    renderMessages();
+  </script>
 </body>
 </html>
