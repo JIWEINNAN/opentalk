@@ -326,14 +326,63 @@
 
     .msg small { font-size: 11px; color: #929bad; }
 
+    .msg-attachment {
+      margin-top: 8px;
+      max-width: 280px;
+    }
+
+    .msg-attachment-image {
+      display: block;
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 12px;
+      border: 1px solid #e5e9f2;
+      object-fit: contain;
+      background: #fff;
+    }
+
+    .msg-file-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 13px;
+      border: 1px solid #e1e6f0;
+      border-radius: 10px;
+      background: #fff;
+      color: #3455c7;
+      font-size: 13px;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+
+    .msg.mine .msg-file-link {
+      background: #f4f6ff;
+      color: #3455c7;
+      border-color: #dce3ff;
+    }
+
+    .attachment-status {
+      flex: 0 0 100%;
+      font-size: 11px;
+      color: #68738a;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .attachment-status.error { color: #b42318; }
+    .attachment-status.success { color: #167747; }
+
     .composer {
       padding: 18px 22px;
       border-top: 1px solid #e8ebf2;
       display: flex;
+      align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .composer input {
+    .composer input[type="text"] {
       flex: 1;
       min-width: 0;
       border: 1px solid #e4e8f0;
@@ -343,14 +392,31 @@
       outline: none;
     }
 
+    .attach-button {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      border: 1px solid #e4e8f0;
+      border-radius: 10px;
+      background: #fff;
+      color: #4968e8;
+      font-size: 20px;
+    }
+
+    .attach-button:hover:not(:disabled) { background: #f4f6ff; }
+    .attach-button:disabled { opacity: .45; cursor: not-allowed; }
+
     .send-button {
       border: 0;
       background: #4968e8;
       color: white;
       border-radius: 10px;
+      min-height: 44px;
       padding: 0 22px;
       font-weight: bold;
     }
+
+    .send-button:disabled { opacity: .6; cursor: wait; }
 
     .right {
       width: 210px;
@@ -885,10 +951,18 @@
       <div class="messages" id="messages" aria-live="polite"></div>
 
       <form class="composer" id="chatForm">
+        <div class="attachment-status hidden" id="attachmentStatus" role="status" aria-live="polite"></div>
+        <input
+          id="attachmentInput"
+          class="hidden"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        >
+        <button class="attach-button" id="attachButton" type="button" title="Attach an image or file" aria-label="Attach an image or file" disabled>📎</button>
         <input
           id="messageInput"
           type="text"
-          placeholder="Write a message..."
+          placeholder="Open a friend chat to send messages..."
           maxlength="5000"
           autocomplete="off"
         >
@@ -1215,6 +1289,8 @@
       profileLoadVersion += 1;
       stopPrivateChat();
       stopPresence();
+      clearSelectedChatAttachment();
+      updateAttachmentAvailability();
       currentUser = null;
       currentProfile = null;
       closeProfileEditor();
@@ -1970,39 +2046,140 @@
     const messages = document.getElementById("messages");
     const messageInput = document.getElementById("messageInput");
     const chatStatus = document.getElementById("chatStatus");
+    const attachmentInput = document.getElementById("attachmentInput");
+    const attachButton = document.getElementById("attachButton");
+    const attachmentStatus = document.getElementById("attachmentStatus");
 
-    function setChatStatus(text, isError) {
-      chatStatus.textContent = text;
-      chatStatus.className = "chat-status" + (isError ? " error" : "");
+    const CHAT_ATTACHMENT_BUCKET = "chat-attachments";
+    const MAX_CHAT_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+    let selectedChatAttachment = null;
+
+    const ALLOWED_CHAT_ATTACHMENT_TYPES = new Set([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+      "application/pdf",
+      "text/plain",
+      "text/csv",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    ]);
+
+    const CHAT_ATTACHMENT_TYPES_BY_EXTENSION = {
+      jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png",
+      webp: "image/webp", gif: "image/gif", pdf: "application/pdf",
+      txt: "text/plain", csv: "text/csv", doc: "application/msword",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xls: "application/vnd.ms-excel",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ppt: "application/vnd.ms-powerpoint",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    };
+
+    function getChatAttachmentMime(file) {
+      if (!file) return null;
+      const browserType = (file.type || "").toLowerCase();
+      if (ALLOWED_CHAT_ATTACHMENT_TYPES.has(browserType)) return browserType;
+
+      const extension = (file.name.split(".").pop() || "").toLowerCase();
+      return CHAT_ATTACHMENT_TYPES_BY_EXTENSION[extension] || null;
     }
 
-    function stopPrivateChat() {
-      activeChatGeneration += 1;
-      activeFriend = null;
-      activeChatLoading = false;
-      pendingRealtimeMessages = [];
-      renderedMessageIds.clear();
+    function formatFileSize(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 0) return "";
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
 
-      if (activeChatChannel) {
-        const channelToRemove = activeChatChannel;
-        activeChatChannel = null;
-        supabaseClient.removeChannel(channelToRemove).catch(function(error) {
-          console.warn("Could not remove previous chat channel:", error);
-        });
+    function setAttachmentStatus(text, type) {
+      attachmentStatus.textContent = text || "";
+      attachmentStatus.className = "attachment-status" +
+        (text ? "" : " hidden") + (type ? " " + type : "");
+    }
+
+    function clearSelectedChatAttachment() {
+      selectedChatAttachment = null;
+      attachmentInput.value = "";
+      setAttachmentStatus("", "");
+    }
+
+    function updateAttachmentAvailability() {
+      attachButton.disabled = !currentUser || !activeFriend;
+      attachButton.title = activeFriend
+        ? "Attach an image or file (maximum 10 MB)"
+        : "Open a real friend chat to attach files";
+    }
+
+    attachButton.addEventListener("click", function() {
+      if (!currentUser || !activeFriend) {
+        setChatStatus("Open a real friend chat before attaching a file.", true);
+        return;
       }
+      attachmentInput.click();
+    });
+
+    attachmentInput.addEventListener("change", function() {
+      const file = attachmentInput.files && attachmentInput.files[0];
+      if (!file) {
+        clearSelectedChatAttachment();
+        return;
+      }
+
+      const mimeType = getChatAttachmentMime(file);
+      if (!mimeType) {
+        clearSelectedChatAttachment();
+        setAttachmentStatus(
+          "File type not supported. Use an image, PDF, TXT, CSV, Word, Excel or PowerPoint file.",
+          "error"
+        );
+        return;
+      }
+
+      if (file.size <= 0 || file.size > MAX_CHAT_ATTACHMENT_SIZE) {
+        clearSelectedChatAttachment();
+        setAttachmentStatus("The file must be smaller than or equal to 10 MB.", "error");
+        return;
+      }
+
+      selectedChatAttachment = { file: file, mimeType: mimeType };
+      setAttachmentStatus(
+        "Selected: " + file.name + " (" + formatFileSize(file.size) + "). Add an optional message, then press Send.",
+        "success"
+      );
+    });
+
+    async function uploadChatAttachment(file, mimeType, friendId) {
+      const safeName = file.name
+        .split(/[\\/]/).pop()
+        .replace(/[\\:*?"<>|]/g, "_")
+        .replace(/\s+/g, " ")
+        .slice(0, 120) || "attachment";
+
+      const uniqueId = window.crypto && typeof window.crypto.randomUUID === "function"
+        ? window.crypto.randomUUID()
+        : Date.now() + "-" + Math.random().toString(16).slice(2);
+      const path = currentUser.id + "/" + friendId + "/" + uniqueId + "-" + safeName;
+
+      const { error } = await supabaseClient
+        .storage
+        .from(CHAT_ATTACHMENT_BUCKET)
+        .upload(path, file, {
+          cacheControl: "3600",
+          contentType: mimeType,
+          upsert: false
+        });
+
+      if (error) throw error;
+      return path;
     }
 
-    function formatMessageTime(value) {
-      if (!value) return "";
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return "";
-      return date.toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-    }
-
-    function appendPrivateMessage(record) {
+    async function appendPrivateMessage(record) {
       if (!record || !record.id || renderedMessageIds.has(record.id)) return;
       renderedMessageIds.add(record.id);
 
@@ -2016,17 +2193,81 @@
       const label = document.createElement("small");
       label.textContent = isMine
         ? "You"
-        : (activeFriend.display_name || "Friend");
+        : (activeFriend && activeFriend.display_name || "Friend");
+      msg.appendChild(label);
 
-      const paragraph = document.createElement("p");
-      paragraph.textContent = record.content;
+      if (record.content) {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = record.content;
+        msg.appendChild(paragraph);
+      }
+
+      let attachmentContainer = null;
+      if (record.attachment_path) {
+        attachmentContainer = document.createElement("div");
+        attachmentContainer.className = "msg-attachment";
+        const loading = document.createElement("span");
+        loading.className = "people-empty";
+        loading.textContent = "Loading attachment...";
+        attachmentContainer.appendChild(loading);
+        msg.appendChild(attachmentContainer);
+      }
 
       const time = document.createElement("span");
       time.className = "message-time";
       time.textContent = formatMessageTime(record.created_at);
+      msg.appendChild(time);
 
-      msg.append(label, paragraph, time);
       messages.appendChild(msg);
+      messages.scrollTop = messages.scrollHeight;
+
+      if (record.attachment_path && attachmentContainer) {
+        try {
+          const { data, error } = await supabaseClient
+            .storage
+            .from(CHAT_ATTACHMENT_BUCKET)
+            .createSignedUrl(record.attachment_path, 60 * 60);
+
+          if (error) throw error;
+          if (!data || !data.signedUrl) throw new Error("Could not create a secure download link.");
+
+          attachmentContainer.replaceChildren();
+          const fileName = record.attachment_name || "OpenTalk attachment";
+
+          if ((record.attachment_type || "").startsWith("image/")) {
+            const link = document.createElement("a");
+            link.href = data.signedUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.setAttribute("aria-label", "Open image: " + fileName);
+
+            const image = document.createElement("img");
+            image.className = "msg-attachment-image";
+            image.src = data.signedUrl;
+            image.alt = fileName;
+            image.loading = "lazy";
+            link.appendChild(image);
+            attachmentContainer.appendChild(link);
+          } else {
+            const link = document.createElement("a");
+            link.className = "msg-file-link";
+            link.href = data.signedUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.download = fileName;
+            link.textContent = "📎 " + fileName + " · " + formatFileSize(Number(record.attachment_size));
+            attachmentContainer.appendChild(link);
+          }
+        } catch (error) {
+          attachmentContainer.replaceChildren();
+          const unavailable = document.createElement("span");
+          unavailable.className = "people-empty";
+          unavailable.textContent = "Attachment unavailable: " + (error.message || "access denied");
+          attachmentContainer.appendChild(unavailable);
+          console.error("Could not load chat attachment:", error);
+        }
+      }
+
       messages.scrollTop = messages.scrollHeight;
     }
 
@@ -2060,6 +2301,8 @@
       activeChatLoading = true;
       pendingRealtimeMessages = [];
       renderedMessageIds.clear();
+      clearSelectedChatAttachment();
+      updateAttachmentAvailability();
 
       if (previousChannel) {
         await supabaseClient.removeChannel(previousChannel);
@@ -2128,7 +2371,7 @@
 
         const { data, error } = await supabaseClient
           .from("messages")
-          .select("id, sender_id, receiver_id, content, created_at, read_at")
+          .select("id, sender_id, receiver_id, content, created_at, read_at, attachment_path, attachment_name, attachment_type, attachment_size")
           .or(conversationFilter)
           .order("created_at", { ascending: true });
 
@@ -2186,6 +2429,8 @@
       if (!conversations[name]) return;
 
       stopPrivateChat();
+      clearSelectedChatAttachment();
+      updateAttachmentAvailability();
       currentName = name;
       const letter = name.charAt(0);
 
@@ -2226,37 +2471,82 @@
       }
     );
 
-    // Send to Supabase when a real friend is open; otherwise use demo-only messages.
+    // Send text and optional attachments to Supabase for real friends.
     document.getElementById("chatForm").addEventListener(
       "submit",
       async function(event) {
         event.preventDefault();
 
         const value = messageInput.value.trim();
-        if (!value) return;
+        const attachment = selectedChatAttachment;
+        if (!value && !attachment) return;
 
         const sendButton = this.querySelector("button[type='submit']");
         sendButton.disabled = true;
+        attachButton.disabled = true;
 
         try {
           if (activeFriend) {
             if (!currentUser) throw new Error("Please log in again.");
 
-            const { data, error } = await supabaseClient
-              .from("messages")
-              .insert({
-                sender_id: currentUser.id,
-                receiver_id: activeFriend.id,
-                content: value
-              })
-              .select("id, sender_id, receiver_id, content, created_at, read_at")
-              .single();
+            let attachmentPath = null;
+            if (attachment) {
+              setChatStatus("Uploading attachment...", false);
+              attachmentPath = await uploadChatAttachment(
+                attachment.file,
+                attachment.mimeType,
+                activeFriend.id
+              );
+            }
 
-            if (error) throw error;
+            const defaultContent = attachment
+              ? (attachment.mimeType.startsWith("image/") ? "Shared a photo" : "Shared a file")
+              : value;
+
+            const messagePayload = {
+              sender_id: currentUser.id,
+              receiver_id: activeFriend.id,
+              content: value || defaultContent
+            };
+
+            if (attachmentPath) {
+              messagePayload.attachment_path = attachmentPath;
+              messagePayload.attachment_name = attachment.file.name;
+              messagePayload.attachment_type = attachment.mimeType;
+              messagePayload.attachment_size = attachment.file.size;
+            }
+
+            let data;
+            try {
+              const result = await supabaseClient
+                .from("messages")
+                .insert(messagePayload)
+                .select("id, sender_id, receiver_id, content, created_at, read_at, attachment_path, attachment_name, attachment_type, attachment_size")
+                .single();
+
+              if (result.error) throw result.error;
+              data = result.data;
+            } catch (insertError) {
+              if (attachmentPath) {
+                const { error: cleanupError } = await supabaseClient
+                  .storage
+                  .from(CHAT_ATTACHMENT_BUCKET)
+                  .remove([attachmentPath]);
+                if (cleanupError) {
+                  console.warn("Could not clean up an unused uploaded file:", cleanupError.message);
+                }
+              }
+              throw insertError;
+            }
+
             appendPrivateMessage(data);
             setChatStatus("Real-time connected", false);
             messageInput.value = "";
+            clearSelectedChatAttachment();
           } else {
+            if (attachment) {
+              throw new Error("Attachments are available in real friend chats, not demo conversations.");
+            }
             conversations[currentName].push({
               sender: "You",
               text: value
@@ -2265,14 +2555,21 @@
             renderMessages();
           }
         } catch (error) {
-          console.error("Sending message failed:", error);
-          setChatStatus("Message not sent: " + (error.message || "Unknown error"), true);
+          console.error("Sending message or attachment failed:", error);
+          setChatStatus("Not sent: " + (error.message || "Unknown error"), true);
+          if (selectedChatAttachment) {
+            setAttachmentStatus("Upload failed. Your selected file is still attached; you can try again.", "error");
+          }
         } finally {
           sendButton.disabled = false;
+          updateAttachmentAvailability();
           messageInput.focus();
         }
       }
     );
+
+    // Attachments are available only in real, accepted-friend conversations.
+    updateAttachmentAvailability();
 
     // Show the first demo conversation until the user opens a real friend chat.
     renderMessages();
