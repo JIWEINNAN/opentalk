@@ -1,5 +1,240 @@
 
 <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenTalk - Connect the World</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f5f9;
+      color: #202638;
+    }
+    .app {
+      display: flex;
+      height: 100vh;
+      max-width: 1200px;
+      margin: auto;
+      background: white;
+      box-shadow: 0 5px 30px #00000012;
+    }
+    .sidebar {
+      width: 320px;
+      border-right: 1px solid #e8eaf0;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand {
+      padding: 24px;
+      font-size: 25px;
+      font-weight: bold;
+      color: #3867ed;
+    }
+    .search { padding: 0 18px 18px; }
+    .search input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #e1e4eb;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+    .section-title {
+      padding: 10px 20px;
+      color: #9299a8;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .contacts { overflow-y: auto; }
+    .contact {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 20px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+    }
+    .contact:hover, .contact.active {
+      background: #f0f4ff;
+      border-left-color: #3867ed;
+    }
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #dce5ff;
+      display: grid;
+      place-items: center;
+      color: #3867ed;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+    .contact-info { flex: 1; min-width: 0; }
+    .contact-info strong { display: block; font-size: 14px; }
+    .contact-info small {
+      display: block;
+      color: #9299a8;
+      margin-top: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid #e8eaf0;
+      font-weight: bold;
+    }
+    .messages {
+      flex: 1;
+      padding: 25px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .message {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f0f2f7;
+      line-height: 1.5;
+    }
+    .message.mine {
+      align-self: flex-end;
+      background: #3867ed;
+      color: white;
+    }
+    .message small {
+      display: block;
+      margin-top: 5px;
+      opacity: .65;
+      font-size: 10px;
+    }
+    .composer {
+      display: flex;
+      gap: 10px;
+      padding: 18px;
+      border-top: 1px solid #e8eaf0;
+    }
+    .composer input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid #e1e4eb;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+    button {
+      border: 0;
+      background: #3867ed;
+      color: white;
+      padding: 0 22px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: #2852cf; }
+    @media (max-width: 650px) {
+      .sidebar { width: 105px; }
+      .brand { padding: 20px 10px; font-size: 18px; }
+      .search { padding: 0 8px 12px; }
+      .contact { padding: 14px 8px; justify-content: center; }
+      .contact-info, .section-title { display: none; }
+      .messages { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">OpenTalk</div>
+      <div class="search">
+        <input id="search" placeholder="搜索联系人..." oninput="filterContacts()">
+      </div>
+      <div class="section-title">MESSAGES</div>
+      <div class="contacts" id="contacts">
+        <div class="contact active" onclick="selectChat('Alice')">
+          <div class="avatar">A</div>
+          <div class="contact-info"><strong>Alice</strong><small>你好，很高兴认识你！</small></div>
+        </div>
+        <div class="contact" onclick="selectChat('Michael')">
+          <div class="avatar">M</div>
+          <div class="contact-info"><strong>Michael</strong><small>See you soon!</small></div>
+        </div>
+        <div class="contact" onclick="selectChat('Sophia')">
+          <div class="avatar">S</div>
+          <div class="contact-info"><strong>Sophia</strong><small>Let's connect!</small></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="chat">
+      <div class="chat-header" id="chatName">Alice</div>
+      <div class="messages" id="messages">
+        <div class="message">你好！欢迎来到 OpenTalk！<small>09:30</small></div>
+        <div class="message mine">很高兴认识你！<small>09:31</small></div>
+        <div class="message">让世界没有边界！<small>09:32</small></div>
+      </div>
+      <div class="composer">
+        <input id="messageInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">发送</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const message = document.createElement('div');
+      message.className = 'message mine';
+      message.textContent = text;
+
+      const time = document.createElement('small');
+      time.textContent = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      message.appendChild(time);
+
+      document.getElementById('messages').appendChild(message);
+      input.value = '';
+      document.getElementById('messages').scrollTop =
+        document.getElementById('messages').scrollHeight;
+    }
+
+    function selectChat(name) {
+      document.getElementById('chatName').textContent = name;
+      document.getElementById('messages').innerHTML =
+        '<div class="message">你好！欢迎来到 OpenTalk！</div>';
+      document.querySelectorAll('.contact').forEach(item =>
+        item.classList.remove('active')
+      );
+      event.currentTarget.classList.add('active');
+    }
+
+    function filterContacts() {
+      const keyword = document.getElementById('search').value.toLowerCase();
+      document.querySelectorAll('.contact').forEach(item => {
+        item.style.display =
+          item.textContent.toLowerCase().includes(keyword) ? 'flex' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
