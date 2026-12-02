@@ -233,6 +233,23 @@
 
     .header small { color: #24ae78; }
 
+    .chat-status {
+      font-size: 11px;
+      color: #24ae78;
+      margin-top: 4px;
+    }
+
+    .chat-status.error { color: #b42318; }
+
+    .message-time {
+      display: block;
+      margin-top: 5px;
+      font-size: 10px;
+      color: #929bad;
+    }
+
+    .msg.mine .message-time { color: #e7ebff; }
+
     .account-bar {
       margin-left: auto;
       display: flex;
@@ -652,8 +669,7 @@
 
         <div>
           <strong id="headName">Alice</strong>
-          <br>
-          <small>● Demo conversation</small>
+          <div class="chat-status" id="chatStatus">Demo conversation</div>
         </div>
 
         <div class="account-bar">
@@ -676,6 +692,7 @@
           id="messageInput"
           type="text"
           placeholder="Write a message..."
+          maxlength="5000"
           autocomplete="off"
         >
         <button class="send-button" type="submit">Send</button>
@@ -720,6 +737,14 @@
     let profileLoadVersion = 0;
     let currentUser = null;
 
+    // Active one-to-one conversation state.
+    let activeFriend = null;
+    let activeChatChannel = null;
+    let activeChatGeneration = 0;
+    let activeChatLoading = false;
+    let pendingRealtimeMessages = [];
+    let renderedMessageIds = new Set();
+
     function showAuthMessage(message, type) {
       authMessage.textContent = message;
       authMessage.className = "auth-message show " + type;
@@ -737,6 +762,7 @@
 
     function showLoggedOut() {
       profileLoadVersion += 1;
+      stopPrivateChat();
       currentUser = null;
       authScreen.classList.remove("hidden");
       appScreen.classList.add("hidden");
@@ -1215,10 +1241,19 @@
 
       (profiles || []).forEach(profile => {
         const { card } = createPeopleCard(profile);
-        const status = document.createElement("span");
-        status.className = "people-card-id";
-        status.textContent = "Friend";
-        card.appendChild(status);
+        const actions = document.createElement("div");
+        actions.className = "people-card-actions";
+
+        const openButton = document.createElement("button");
+        openButton.type = "button";
+        openButton.className = "mini-button secondary";
+        openButton.textContent = "Open chat";
+        openButton.addEventListener("click", function() {
+          openPrivateChat(profile);
+        });
+
+        actions.appendChild(openButton);
+        card.appendChild(actions);
         container.appendChild(card);
       });
     }
@@ -1249,7 +1284,7 @@
     );
 
     // ==========================================
-    // 4. DEMO CHAT INTERFACE
+    // 4. DEMO AND REAL-TIME PRIVATE CHAT
     // ==========================================
 
     const conversations = {
@@ -1269,10 +1304,200 @@
     let currentName = "Alice";
     const contacts = document.querySelectorAll(".contact");
     const messages = document.getElementById("messages");
+    const messageInput = document.getElementById("messageInput");
+    const chatStatus = document.getElementById("chatStatus");
+
+    function setChatStatus(text, isError) {
+      chatStatus.textContent = text;
+      chatStatus.className = "chat-status" + (isError ? " error" : "");
+    }
+
+    function stopPrivateChat() {
+      activeChatGeneration += 1;
+      activeFriend = null;
+      activeChatLoading = false;
+      pendingRealtimeMessages = [];
+      renderedMessageIds.clear();
+
+      if (activeChatChannel) {
+        const channelToRemove = activeChatChannel;
+        activeChatChannel = null;
+        supabaseClient.removeChannel(channelToRemove).catch(function(error) {
+          console.warn("Could not remove previous chat channel:", error);
+        });
+      }
+    }
+
+    function formatMessageTime(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return date.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function appendPrivateMessage(record) {
+      if (!record || !record.id || renderedMessageIds.has(record.id)) return;
+      renderedMessageIds.add(record.id);
+
+      const emptyPlaceholder = messages.querySelector(".people-empty");
+      if (emptyPlaceholder) emptyPlaceholder.remove();
+
+      const msg = document.createElement("div");
+      const isMine = record.sender_id === currentUser.id;
+      msg.className = isMine ? "msg mine" : "msg";
+
+      const label = document.createElement("small");
+      label.textContent = isMine
+        ? "You"
+        : (activeFriend.display_name || "Friend");
+
+      const paragraph = document.createElement("p");
+      paragraph.textContent = record.content;
+
+      const time = document.createElement("span");
+      time.className = "message-time";
+      time.textContent = formatMessageTime(record.created_at);
+
+      msg.append(label, paragraph, time);
+      messages.appendChild(msg);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function handleRealtimeMessage(record, generation, friendId) {
+      if (generation !== activeChatGeneration || !activeFriend ||
+          activeFriend.id !== friendId || !currentUser) {
+        return;
+      }
+
+      const belongsToConversation =
+        (record.sender_id === currentUser.id && record.receiver_id === friendId) ||
+        (record.sender_id === friendId && record.receiver_id === currentUser.id);
+
+      if (!belongsToConversation) return;
+
+      if (activeChatLoading) {
+        pendingRealtimeMessages.push(record);
+        return;
+      }
+
+      appendPrivateMessage(record);
+    }
+
+    async function openPrivateChat(profile) {
+      if (!currentUser || !profile || !profile.id) return;
+
+      const generation = ++activeChatGeneration;
+      const previousChannel = activeChatChannel;
+      activeChatChannel = null;
+      activeFriend = profile;
+      activeChatLoading = true;
+      pendingRealtimeMessages = [];
+      renderedMessageIds.clear();
+
+      if (previousChannel) {
+        await supabaseClient.removeChannel(previousChannel);
+      }
+
+      // The user may have switched chats while the old channel was closing.
+      if (generation !== activeChatGeneration || !currentUser) return;
+
+      document.getElementById("headName").textContent =
+        profile.display_name || "OpenTalk Friend";
+      const letter = (profile.display_name || "U").charAt(0).toUpperCase();
+      document.getElementById("headAvatar").textContent = letter;
+      document.getElementById("profileAvatar").textContent = letter;
+      document.getElementById("profileName").textContent =
+        profile.display_name || "OpenTalk Friend";
+      setChatStatus("Connecting to real-time chat...", false);
+      messageInput.placeholder = "Message " + (profile.display_name || "your friend") + "...";
+      messages.replaceChildren(createEmptyMessage("Loading conversation..."));
+
+      const friendId = profile.id;
+      const channel = supabaseClient
+        .channel("private-chat-" + currentUser.id + "-" + friendId + "-" + generation)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: "sender_id=eq." + currentUser.id
+          },
+          function(payload) {
+            handleRealtimeMessage(payload.new, generation, friendId);
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: "receiver_id=eq." + currentUser.id
+          },
+          function(payload) {
+            handleRealtimeMessage(payload.new, generation, friendId);
+          }
+        )
+        .subscribe(function(status) {
+          if (generation !== activeChatGeneration) return;
+          if (status === "SUBSCRIBED") {
+            setChatStatus("Real-time connected", false);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            setChatStatus("Real-time connection issue. Messages can still be refreshed.", true);
+            console.error("Realtime channel status:", status);
+          }
+        });
+
+      activeChatChannel = channel;
+
+      try {
+        const conversationFilter =
+          "and(sender_id.eq." + currentUser.id + ",receiver_id.eq." + friendId + ")," +
+          "and(sender_id.eq." + friendId + ",receiver_id.eq." + currentUser.id + ")";
+
+        const { data, error } = await supabaseClient
+          .from("messages")
+          .select("id, sender_id, receiver_id, content, created_at, read_at")
+          .or(conversationFilter)
+          .order("created_at", { ascending: true });
+
+        if (generation !== activeChatGeneration) return;
+        if (error) throw error;
+
+        messages.replaceChildren();
+        renderedMessageIds.clear();
+
+        if (!data || data.length === 0) {
+          messages.appendChild(
+            createEmptyMessage("No messages yet. Send the first message!")
+          );
+        } else {
+          data.forEach(appendPrivateMessage);
+        }
+
+        activeChatLoading = false;
+        const bufferedMessages = pendingRealtimeMessages.slice();
+        pendingRealtimeMessages = [];
+        bufferedMessages.forEach(appendPrivateMessage);
+        messages.scrollTop = messages.scrollHeight;
+      } catch (error) {
+        if (generation !== activeChatGeneration) return;
+        activeChatLoading = false;
+        pendingRealtimeMessages = [];
+        messages.replaceChildren(
+          createEmptyMessage("Could not load messages: " + (error.message || "Unknown error"))
+        );
+        setChatStatus("Could not load conversation", true);
+        console.error("Loading private messages failed:", error);
+      }
+    }
 
     function renderMessages() {
       messages.innerHTML = "";
-
       conversations[currentName].forEach(item => {
         const msg = document.createElement("div");
         msg.className = item.sender === "You" ? "msg mine" : "msg";
@@ -1287,13 +1512,13 @@
         msg.appendChild(paragraph);
         messages.appendChild(msg);
       });
-
       messages.scrollTop = messages.scrollHeight;
     }
 
     function selectChat(name) {
       if (!conversations[name]) return;
 
+      stopPrivateChat();
       currentName = name;
       const letter = name.charAt(0);
 
@@ -1301,6 +1526,8 @@
       document.getElementById("headAvatar").textContent = letter;
       document.getElementById("profileAvatar").textContent = letter;
       document.getElementById("profileName").textContent = name;
+      setChatStatus("Demo conversation — messages are not sent to real users", false);
+      messageInput.placeholder = "Write a demo message...";
 
       contacts.forEach(contact => {
         contact.classList.toggle(
@@ -1323,7 +1550,6 @@
       "input",
       function() {
         const keyword = this.value.trim().toLowerCase();
-
         contacts.forEach(contact => {
           const name = contact.dataset.contact.toLowerCase();
           contact.style.display = name.includes(keyword) ? "flex" : "none";
@@ -1331,29 +1557,58 @@
       }
     );
 
-    // Send a local demo message.
+    // Send to Supabase when a real friend is open; otherwise use demo-only messages.
     document.getElementById("chatForm").addEventListener(
       "submit",
-      function(event) {
+      async function(event) {
         event.preventDefault();
 
-        const input = document.getElementById("messageInput");
-        const value = input.value.trim();
+        const value = messageInput.value.trim();
         if (!value) return;
 
-        conversations[currentName].push({
-          sender: "You",
-          text: value
-        });
+        const sendButton = this.querySelector("button[type='submit']");
+        sendButton.disabled = true;
 
-        input.value = "";
-        renderMessages();
-        input.focus();
+        try {
+          if (activeFriend) {
+            if (!currentUser) throw new Error("Please log in again.");
+
+            const { data, error } = await supabaseClient
+              .from("messages")
+              .insert({
+                sender_id: currentUser.id,
+                receiver_id: activeFriend.id,
+                content: value
+              })
+              .select("id, sender_id, receiver_id, content, created_at, read_at")
+              .single();
+
+            if (error) throw error;
+            appendPrivateMessage(data);
+            setChatStatus("Real-time connected", false);
+            messageInput.value = "";
+          } else {
+            conversations[currentName].push({
+              sender: "You",
+              text: value
+            });
+            messageInput.value = "";
+            renderMessages();
+          }
+        } catch (error) {
+          console.error("Sending message failed:", error);
+          setChatStatus("Message not sent: " + (error.message || "Unknown error"), true);
+        } finally {
+          sendButton.disabled = false;
+          messageInput.focus();
+        }
       }
     );
 
-    // Show the first demo conversation.
+    // Show the first demo conversation until the user opens a real friend chat.
     renderMessages();
+    setChatStatus("Demo conversation — messages are not sent to real users", false);
+
   </script>
 </body>
 </html>
