@@ -513,6 +513,177 @@
       overflow-y: auto;
     }
 
+    .profile-open-button {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid #e6e9f0;
+      background: white;
+      color: #4968e8;
+      padding: 5px 9px 5px 5px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .profile-open-button:hover { background: #f5f7ff; }
+    .profile-open-button .avatar { width: 30px; height: 30px; font-size: 12px; }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    .people-card-bio {
+      margin-top: 3px;
+      color: #68738a;
+      font-size: 10px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(25, 35, 60, .42);
+    }
+
+    .profile-dialog {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: white;
+      border-radius: 18px;
+      padding: 25px;
+      box-shadow: 0 18px 60px #10204030;
+    }
+
+    .profile-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .profile-dialog-title { font-size: 19px; font-weight: bold; }
+
+    .profile-close-button {
+      border: 0;
+      background: #f1f3f8;
+      color: #566179;
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      font-size: 19px;
+    }
+
+    .profile-photo-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .profile-photo-preview {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: #e2e8ff;
+      color: #4968e8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 27px;
+      font-weight: bold;
+    }
+
+    .profile-photo-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .profile-dialog label {
+      display: block;
+      margin: 15px 0 7px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .profile-dialog input[type="text"],
+    .profile-dialog textarea {
+      width: 100%;
+      border: 1px solid #e4e8f0;
+      border-radius: 9px;
+      padding: 12px;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .profile-dialog input[type="text"]:focus,
+    .profile-dialog textarea:focus { border-color: #4968e8; }
+
+    .profile-dialog textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .profile-id-box {
+      margin-top: 15px;
+      padding: 11px;
+      border-radius: 9px;
+      background: #f5f7fc;
+      color: #4968e8;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-feedback {
+      min-height: 18px;
+      margin-top: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-feedback.error { color: #b42318; }
+    .profile-feedback.success { color: #167747; }
+
+    .profile-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .profile-dialog-actions button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 15px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .profile-cancel-button { background: #edf1ff; color: #4968e8; }
+    .profile-save-button { background: #4968e8; color: white; }
+    .profile-save-button:disabled { opacity: .6; cursor: wait; }
+
     @media (max-width: 850px) {
       .right { display: none; }
       .sidebar { width: 250px; }
@@ -538,7 +709,10 @@
       .contact { justify-content: center; padding: 12px 0; }
       .header { padding: 12px; }
       .account-email,
-      .account-id { display: none; }
+      .account-id,
+      .profile-open-button span:last-child { display: none; }
+      .profile-open-button { padding: 4px; }
+      .profile-dialog { padding: 20px; }
       .messages { padding: 15px; }
       .composer { padding: 12px; }
       .msg { max-width: 88%; }
@@ -692,6 +866,10 @@
         </div>
 
         <div class="account-bar">
+          <button class="profile-open-button" id="profileOpenButton" type="button" title="Edit your profile">
+            <span class="avatar" id="myAvatar">U</span>
+            <span>My profile</span>
+          </button>
           <div class="account-details">
             <span class="account-email" id="accountEmail"></span>
             <span class="account-id" id="accountId">
@@ -722,11 +900,46 @@
       <div class="profile-title">Contact Profile</div>
       <div class="avatar" id="profileAvatar">A</div>
       <strong id="profileName">Alice</strong>
-      <p>OpenTalk Member</p>
       <p class="friend-presence-status" id="profilePresenceStatus">Demo contact</p>
-      <p>🌍 Connecting the world</p>
+      <p id="profileBio">🌍 Connecting the world</p>
     </aside>
   </div>
+
+  <!-- Current user's profile editor -->
+  <section class="profile-modal hidden" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileDialogTitle">
+    <div class="profile-dialog">
+      <div class="profile-dialog-header">
+        <div class="profile-dialog-title" id="profileDialogTitle">My OpenTalk Profile</div>
+        <button class="profile-close-button" id="profileCloseButton" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="profile-photo-row">
+        <div class="profile-photo-preview" id="profilePhotoPreview">U</div>
+        <div>
+          <div class="profile-photo-actions">
+            <button class="mini-button" id="chooseAvatarButton" type="button">Choose photo</button>
+            <button class="mini-button secondary" id="removeAvatarButton" type="button">Remove</button>
+          </div>
+          <div class="sidebar-subtitle">JPG, PNG or WebP · maximum 2 MB</div>
+          <input id="avatarFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+        </div>
+      </div>
+
+      <label for="profileDisplayName">Display name</label>
+      <input id="profileDisplayName" type="text" maxlength="40" placeholder="Your name">
+
+      <label for="profileBioInput">About me</label>
+      <textarea id="profileBioInput" maxlength="160" placeholder="Tell your friends a little about yourself (160 characters max)"></textarea>
+
+      <div class="profile-id-box">Your OpenTalk ID: <strong id="profileOpenTalkId">Loading...</strong></div>
+      <div class="profile-feedback" id="profileFeedback" role="status" aria-live="polite"></div>
+
+      <div class="profile-dialog-actions">
+        <button class="profile-cancel-button" id="profileCancelButton" type="button">Cancel</button>
+        <button class="profile-save-button" id="profileSaveButton" type="button">Save profile</button>
+      </div>
+    </div>
+  </section>
 
   <!-- Supabase JavaScript client from official CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -756,6 +969,10 @@
     // Prevent an older profile request from overwriting a newer login state.
     let profileLoadVersion = 0;
     let currentUser = null;
+    let currentProfile = null;
+    let selectedAvatarFile = null;
+    let removeCurrentAvatar = false;
+    let avatarPreviewObjectUrl = null;
 
     // Active one-to-one conversation state.
     let activeFriend = null;
@@ -786,11 +1003,222 @@
       document.getElementById("signupButton").disabled = disabled;
     }
 
+    function setAvatarElement(element, profile) {
+      if (!element) return;
+      element.replaceChildren();
+      if (profile && profile.avatar_url) {
+        const image = document.createElement("img");
+        image.src = profile.avatar_url;
+        image.alt = (profile.display_name || "OpenTalk user") + " avatar";
+        image.loading = "lazy";
+        image.onerror = function() {
+          element.replaceChildren();
+          element.textContent = (profile.display_name || "U").charAt(0).toUpperCase();
+        };
+        element.appendChild(image);
+      } else {
+        element.textContent = (profile && profile.display_name || "U").charAt(0).toUpperCase();
+      }
+    }
+
+    function setProfileFeedback(message, type) {
+      const element = document.getElementById("profileFeedback");
+      if (!element) return;
+      element.textContent = message || "";
+      element.className = "profile-feedback" + (type ? " " + type : "");
+    }
+
+    function showProfilePreview(profile, localUrl) {
+      const preview = document.getElementById("profilePhotoPreview");
+      if (!preview) return;
+      preview.replaceChildren();
+      const source = localUrl || (profile && profile.avatar_url);
+      if (source) {
+        const image = document.createElement("img");
+        image.src = source;
+        image.alt = "Profile photo preview";
+        preview.appendChild(image);
+      } else {
+        preview.textContent = (profile && profile.display_name || "U").charAt(0).toUpperCase();
+      }
+    }
+
+    async function loadCurrentProfile(userId, requestVersion) {
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("id, display_name, opentalk_id, avatar_url, bio, last_seen_at")
+        .eq("id", userId)
+        .single();
+
+      if (requestVersion !== profileLoadVersion) return;
+      if (error || !data) {
+        console.error("Could not load profile details:", error);
+        return;
+      }
+
+      currentProfile = data;
+      accountIdElement.textContent = "OpenTalk ID: " + data.opentalk_id;
+      setAvatarElement(document.getElementById("myAvatar"), data);
+    }
+
+    function openProfileEditor() {
+      if (!currentUser) return;
+      const profile = currentProfile || {};
+      document.getElementById("profileDisplayName").value = profile.display_name || "";
+      document.getElementById("profileBioInput").value = profile.bio || "";
+      document.getElementById("profileOpenTalkId").textContent = profile.opentalk_id || "Loading...";
+      document.getElementById("avatarFileInput").value = "";
+      selectedAvatarFile = null;
+      removeCurrentAvatar = false;
+      if (avatarPreviewObjectUrl) {
+        URL.revokeObjectURL(avatarPreviewObjectUrl);
+        avatarPreviewObjectUrl = null;
+      }
+      showProfilePreview(profile, null);
+      setProfileFeedback("", "");
+      document.getElementById("profileModal").classList.remove("hidden");
+      document.getElementById("profileDisplayName").focus();
+    }
+
+    function closeProfileEditor() {
+      document.getElementById("profileModal").classList.add("hidden");
+      if (avatarPreviewObjectUrl) {
+        URL.revokeObjectURL(avatarPreviewObjectUrl);
+        avatarPreviewObjectUrl = null;
+      }
+      selectedAvatarFile = null;
+      removeCurrentAvatar = false;
+    }
+
+    async function saveProfile() {
+      if (!currentUser) return;
+
+      const saveButton = document.getElementById("profileSaveButton");
+      const displayName = document.getElementById("profileDisplayName").value.trim();
+      const bio = document.getElementById("profileBioInput").value.trim();
+      const file = selectedAvatarFile;
+
+      if (!displayName) {
+        setProfileFeedback("Please enter a display name.", "error");
+        return;
+      }
+      if (displayName.length > 40 || bio.length > 160) {
+        setProfileFeedback("Name must be 40 characters or fewer and bio 160 characters or fewer.", "error");
+        return;
+      }
+      if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        setProfileFeedback("Please choose a JPG, PNG or WebP image.", "error");
+        return;
+      }
+      if (file && file.size > 2 * 1024 * 1024) {
+        setProfileFeedback("The image must be 2 MB or smaller.", "error");
+        return;
+      }
+
+      saveButton.disabled = true;
+      setProfileFeedback("Saving your profile...", "");
+
+      try {
+        let avatarUrl = currentProfile ? currentProfile.avatar_url : null;
+        const avatarPath = currentUser.id + "/avatar";
+
+        if (file) {
+          const { error: uploadError } = await supabaseClient
+            .storage
+            .from("avatars")
+            .upload(avatarPath, file, {
+              upsert: true,
+              contentType: file.type,
+              cacheControl: "3600"
+            });
+
+          if (uploadError) throw uploadError;
+
+          const { data: publicUrlData } = supabaseClient
+            .storage
+            .from("avatars")
+            .getPublicUrl(avatarPath);
+          avatarUrl = publicUrlData.publicUrl + "?v=" + Date.now();
+        } else if (removeCurrentAvatar) {
+          const { error: removeError } = await supabaseClient
+            .storage
+            .from("avatars")
+            .remove([avatarPath]);
+          if (removeError) throw removeError;
+          avatarUrl = null;
+        }
+
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .update({
+            display_name: displayName,
+            bio: bio || null,
+            avatar_url: avatarUrl
+          })
+          .eq("id", currentUser.id)
+          .select("id, display_name, opentalk_id, avatar_url, bio, last_seen_at")
+          .single();
+
+        if (error) throw error;
+
+        currentProfile = data;
+        document.getElementById("accountEmail").textContent = currentUser.email || "OpenTalk member";
+        accountIdElement.textContent = "OpenTalk ID: " + data.opentalk_id;
+        setAvatarElement(document.getElementById("myAvatar"), data);
+        document.getElementById("profileName").textContent = data.display_name;
+        document.getElementById("profileBio").textContent = data.bio || "🌍 Connecting the world";
+        setProfileFeedback("Profile saved successfully.", "success");
+        await refreshFriendData();
+        window.setTimeout(closeProfileEditor, 500);
+      } catch (error) {
+        console.error("Saving profile failed:", error);
+        setProfileFeedback(error.message || "Could not save your profile.", "error");
+      } finally {
+        saveButton.disabled = false;
+      }
+    }
+
+    document.getElementById("profileOpenButton").addEventListener("click", openProfileEditor);
+    document.getElementById("profileCloseButton").addEventListener("click", closeProfileEditor);
+    document.getElementById("profileCancelButton").addEventListener("click", closeProfileEditor);
+    document.getElementById("profileSaveButton").addEventListener("click", saveProfile);
+    document.getElementById("chooseAvatarButton").addEventListener("click", function() {
+      document.getElementById("avatarFileInput").click();
+    });
+    document.getElementById("avatarFileInput").addEventListener("change", function() {
+      const file = this.files && this.files[0];
+      if (!file) return;
+      if (avatarPreviewObjectUrl) URL.revokeObjectURL(avatarPreviewObjectUrl);
+      avatarPreviewObjectUrl = URL.createObjectURL(file);
+      selectedAvatarFile = file;
+      removeCurrentAvatar = false;
+      showProfilePreview(currentProfile, avatarPreviewObjectUrl);
+      setProfileFeedback("Photo selected. Save your profile to upload it.", "success");
+    });
+    document.getElementById("removeAvatarButton").addEventListener("click", function() {
+      selectedAvatarFile = null;
+      document.getElementById("avatarFileInput").value = "";
+      removeCurrentAvatar = true;
+      if (avatarPreviewObjectUrl) {
+        URL.revokeObjectURL(avatarPreviewObjectUrl);
+        avatarPreviewObjectUrl = null;
+      }
+      showProfilePreview({ display_name: document.getElementById("profileDisplayName").value, avatar_url: null }, null);
+      setProfileFeedback("Photo will be removed when you save.", "success");
+    });
+
+    document.getElementById("profileModal").addEventListener("click", function(event) {
+      if (event.target === this) closeProfileEditor();
+    });
+
     function showLoggedOut() {
       profileLoadVersion += 1;
       stopPrivateChat();
       stopPresence();
       currentUser = null;
+      currentProfile = null;
+      closeProfileEditor();
+      setAvatarElement(document.getElementById("myAvatar"), null);
       authScreen.classList.remove("hidden");
       appScreen.classList.add("hidden");
       accountIdElement.textContent = "OpenTalk ID: —";
@@ -839,6 +1267,7 @@
       // Defer Supabase queries until the auth-state callback has returned.
       setTimeout(async function() {
         await loadOpenTalkId(user.id, requestVersion);
+        await loadCurrentProfile(user.id, requestVersion);
         if (currentUser && currentUser.id === user.id) {
           await startPresence(user);
           await refreshFriendData();
@@ -1194,7 +1623,7 @@
 
       const avatar = document.createElement("div");
       avatar.className = "avatar";
-      avatar.textContent = (profile.display_name || "U").charAt(0).toUpperCase();
+      setAvatarElement(avatar, profile);
 
       const info = document.createElement("div");
       info.className = "people-card-info";
@@ -1207,13 +1636,19 @@
       id.className = "people-card-id";
       id.textContent = profile.opentalk_id || "";
 
+      const bio = document.createElement("div");
+      bio.className = "people-card-bio";
+      bio.textContent = profile.bio || "";
+
       const presence = document.createElement("div");
       presence.className = "friend-presence-status offline";
       presence.dataset.presenceUserId = profile.id;
       presence.dataset.lastSeenAt = profile.last_seen_at || "";
       setPresenceLabel(presence, profile.id, profile.last_seen_at);
 
-      info.append(name, id, presence);
+      info.append(name, id);
+      if (profile.bio) info.appendChild(bio);
+      info.appendChild(presence);
       card.append(avatar, info);
       return { card, info };
     }
@@ -1248,7 +1683,7 @@
       try {
         const { data: profile, error } = await supabaseClient
           .from("profiles")
-          .select("id, display_name, opentalk_id, last_seen_at")
+          .select("id, display_name, opentalk_id, avatar_url, bio, last_seen_at")
           .eq("opentalk_id", opentalkId)
           .maybeSingle();
 
@@ -1379,7 +1814,7 @@
       const senderIds = [...new Set(requests.map(request => request.sender_id))];
       const { data: profiles, error: profileError } = await supabaseClient
         .from("profiles")
-        .select("id, display_name, opentalk_id, last_seen_at")
+        .select("id, display_name, opentalk_id, avatar_url, bio, last_seen_at")
         .in("id", senderIds);
 
       if (profileError) throw profileError;
@@ -1462,7 +1897,7 @@
 
       const { data: profiles, error: profileError } = await supabaseClient
         .from("profiles")
-        .select("id, display_name, opentalk_id, last_seen_at")
+        .select("id, display_name, opentalk_id, avatar_url, bio, last_seen_at")
         .in("id", friendIds);
 
       if (profileError) throw profileError;
@@ -1636,10 +2071,12 @@
       document.getElementById("headName").textContent =
         profile.display_name || "OpenTalk Friend";
       const letter = (profile.display_name || "U").charAt(0).toUpperCase();
-      document.getElementById("headAvatar").textContent = letter;
-      document.getElementById("profileAvatar").textContent = letter;
+      setAvatarElement(document.getElementById("headAvatar"), profile);
+      setAvatarElement(document.getElementById("profileAvatar"), profile);
       document.getElementById("profileName").textContent =
         profile.display_name || "OpenTalk Friend";
+      document.getElementById("profileBio").textContent =
+        profile.bio || "🌍 Connecting the world";
       updateActiveFriendPresence();
       setChatStatus("Connecting to real-time chat...", false);
       messageInput.placeholder = "Message " + (profile.display_name || "your friend") + "...";
@@ -1753,9 +2190,10 @@
       const letter = name.charAt(0);
 
       document.getElementById("headName").textContent = name;
-      document.getElementById("headAvatar").textContent = letter;
-      document.getElementById("profileAvatar").textContent = letter;
+      setAvatarElement(document.getElementById("headAvatar"), { display_name: name });
+      setAvatarElement(document.getElementById("profileAvatar"), { display_name: name });
       document.getElementById("profileName").textContent = name;
+      document.getElementById("profileBio").textContent = "Demo contact · OpenTalk";
       updateActiveFriendPresence();
       setChatStatus("Demo conversation — messages are not sent to real users", false);
       messageInput.placeholder = "Write a demo message...";
