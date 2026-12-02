@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,9 +17,7 @@
     }
 
     button, input { font: inherit; }
-
     button { cursor: pointer; }
-
     .hidden { display: none !important; }
 
     /* Login and registration */
@@ -70,9 +67,7 @@
       outline: none;
     }
 
-    .auth-card input:focus {
-      border-color: #4968e8;
-    }
+    .auth-card input:focus { border-color: #4968e8; }
 
     .auth-actions {
       display: flex;
@@ -111,16 +106,8 @@
     }
 
     .auth-message.show { display: block; }
-
-    .auth-message.success {
-      background: #eaf8f0;
-      color: #167747;
-    }
-
-    .auth-message.error {
-      background: #fff0f0;
-      color: #b42318;
-    }
+    .auth-message.success { background: #eaf8f0; color: #167747; }
+    .auth-message.error { background: #fff0f0; color: #b42318; }
 
     .auth-note {
       margin-top: 20px;
@@ -194,9 +181,7 @@
     }
 
     .contact:hover,
-    .contact.active {
-      background: #edf1ff;
-    }
+    .contact.active { background: #edf1ff; }
 
     .avatar {
       width: 42px;
@@ -211,15 +196,8 @@
       flex-shrink: 0;
     }
 
-    .contact-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .contact-name {
-      font-weight: bold;
-      font-size: 14px;
-    }
+    .contact-info { flex: 1; min-width: 0; }
+    .contact-name { font-weight: bold; font-size: 14px; }
 
     .contact-last {
       font-size: 12px;
@@ -259,17 +237,34 @@
       margin-left: auto;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .account-details {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
       min-width: 0;
     }
 
     .account-email {
       font-size: 12px;
       color: #68738a;
-      max-width: 190px;
+      max-width: 220px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .account-id {
+      font-size: 11px;
+      color: #4968e8;
+      max-width: 260px;
+      text-align: right;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
     }
 
     .logout-button {
@@ -291,10 +286,7 @@
       background: #fafbfe;
     }
 
-    .msg {
-      max-width: 70%;
-      margin-bottom: 18px;
-    }
+    .msg { max-width: 70%; margin-bottom: 18px; }
 
     .msg p {
       background: white;
@@ -315,10 +307,7 @@
       border: 0;
     }
 
-    .msg small {
-      font-size: 11px;
-      color: #929bad;
-    }
+    .msg small { font-size: 11px; color: #929bad; }
 
     .composer {
       padding: 18px 22px;
@@ -363,10 +352,7 @@
       font-size: 25px;
     }
 
-    .right p {
-      font-size: 12px;
-      color: #929bad;
-    }
+    .right p { font-size: 12px; color: #929bad; }
 
     @media (max-width: 850px) {
       .right { display: none; }
@@ -375,22 +361,17 @@
 
     @media (max-width: 560px) {
       .auth-card { padding: 25px 20px; }
-      .sidebar {
-        width: 85px;
-        padding: 12px 8px;
-      }
+      .sidebar { width: 85px; padding: 12px 8px; }
       .logo { font-size: 17px; }
       .tagline,
       .search,
       .section,
       .contact-info,
       .community { display: none; }
-      .contact {
-        justify-content: center;
-        padding: 12px 0;
-      }
+      .contact { justify-content: center; padding: 12px 0; }
       .header { padding: 12px; }
-      .account-email { display: none; }
+      .account-email,
+      .account-id { display: none; }
       .messages { padding: 15px; }
       .composer { padding: 12px; }
       .msg { max-width: 88%; }
@@ -399,7 +380,6 @@
 </head>
 
 <body>
-
   <!-- Login and registration screen -->
   <section class="auth-screen" id="authScreen">
     <div class="auth-card">
@@ -455,7 +435,6 @@
 
   <!-- Chat application, shown after login -->
   <div class="app hidden" id="appScreen">
-
     <aside class="sidebar">
       <div class="logo">🌍 OpenTalk</div>
       <div class="tagline">Connect the World. No Borders.</div>
@@ -513,7 +492,12 @@
         </div>
 
         <div class="account-bar">
-          <span class="account-email" id="accountEmail"></span>
+          <div class="account-details">
+            <span class="account-email" id="accountEmail"></span>
+            <span class="account-id" id="accountId">
+              OpenTalk ID: Loading...
+            </span>
+          </div>
           <button class="logout-button" id="logoutButton" type="button">
             Log out
           </button>
@@ -540,7 +524,6 @@
       <p>OpenTalk Member</p>
       <p>🌍 Connecting the world</p>
     </aside>
-
   </div>
 
   <!-- Supabase JavaScript client from official CDN -->
@@ -548,13 +531,12 @@
 
   <script>
     // ==========================================
-    // 1. ADD YOUR SUPABASE PROJECT INFORMATION
+    // 1. SUPABASE PROJECT INFORMATION
     // ==========================================
 
     const SUPABASE_URL = "https://nttfsieinbwnfpmowvmq.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_z9vrCezihdAktkxgLs1_ug_5zmqag1M";
 
-    // Create Supabase client
     const supabaseClient = window.supabase.createClient(
       SUPABASE_URL,
       SUPABASE_PUBLISHABLE_KEY
@@ -567,6 +549,10 @@
     const authScreen = document.getElementById("authScreen");
     const appScreen = document.getElementById("appScreen");
     const authMessage = document.getElementById("authMessage");
+    const accountIdElement = document.getElementById("accountId");
+
+    // Prevent an older profile request from overwriting a newer login state.
+    let profileLoadVersion = 0;
 
     function showAuthMessage(message, type) {
       authMessage.textContent = message;
@@ -584,8 +570,30 @@
     }
 
     function showLoggedOut() {
+      profileLoadVersion += 1;
       authScreen.classList.remove("hidden");
       appScreen.classList.add("hidden");
+      accountIdElement.textContent = "OpenTalk ID: —";
+    }
+
+    // Load the current user's OpenTalk ID from the profiles table.
+    async function loadOpenTalkId(userId, requestVersion) {
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("opentalk_id")
+        .eq("id", userId)
+        .single();
+
+      // Ignore the result if the user has logged out or another login started.
+      if (requestVersion !== profileLoadVersion) return;
+
+      if (error || !data) {
+        accountIdElement.textContent = "OpenTalk ID: unavailable";
+        console.error("Could not load OpenTalk ID:", error);
+        return;
+      }
+
+      accountIdElement.textContent = "OpenTalk ID: " + data.opentalk_id;
     }
 
     function showLoggedIn(user) {
@@ -594,9 +602,17 @@
 
       document.getElementById("accountEmail").textContent =
         user.email || "OpenTalk member";
+
+      const requestVersion = ++profileLoadVersion;
+      accountIdElement.textContent = "OpenTalk ID: Loading...";
+
+      // Defer the database request until the auth-state callback has returned.
+      setTimeout(function() {
+        loadOpenTalkId(user.id, requestVersion);
+      }, 0);
     }
 
-    // Register a new account
+    // Register a new account.
     async function signUp() {
       clearAuthMessage();
 
@@ -631,11 +647,8 @@
           email: email,
           password: password,
           options: {
-            data: {
-              display_name: displayName
-            },
-            emailRedirectTo: window.location.origin +
-              window.location.pathname
+            data: { display_name: displayName },
+            emailRedirectTo: window.location.origin + window.location.pathname
           }
         });
 
@@ -659,7 +672,7 @@
       }
     }
 
-    // Log in with email and password
+    // Log in with email and password.
     async function signIn() {
       clearAuthMessage();
 
@@ -697,7 +710,7 @@
       }
     }
 
-    // Log out
+    // Log out.
     async function signOut() {
       const { error } = await supabaseClient.auth.signOut();
 
@@ -722,16 +735,14 @@
       "click", signOut
     );
 
-    // Restore an existing login session when the page is opened
-    supabaseClient.auth.onAuthStateChange(
-      function(event, session) {
-        if (session && session.user) {
-          showLoggedIn(session.user);
-        } else {
-          showLoggedOut();
-        }
+    // Restore an existing login session when the page is opened.
+    supabaseClient.auth.onAuthStateChange(function(event, session) {
+      if (session && session.user) {
+        showLoggedIn(session.user);
+      } else {
+        showLoggedOut();
       }
-    );
+    });
 
     // ==========================================
     // 3. DEMO CHAT INTERFACE
@@ -752,7 +763,6 @@
     };
 
     let currentName = "Alice";
-
     const contacts = document.querySelectorAll(".contact");
     const messages = document.getElementById("messages");
 
@@ -804,7 +814,7 @@
       });
     });
 
-    // Search contacts
+    // Search demo contacts.
     document.getElementById("search").addEventListener(
       "input",
       function() {
@@ -812,14 +822,12 @@
 
         contacts.forEach(contact => {
           const name = contact.dataset.contact.toLowerCase();
-
-          contact.style.display =
-            name.includes(keyword) ? "flex" : "none";
+          contact.style.display = name.includes(keyword) ? "flex" : "none";
         });
       }
     );
 
-    // Send a local demo message
+    // Send a local demo message.
     document.getElementById("chatForm").addEventListener(
       "submit",
       function(event) {
@@ -827,7 +835,6 @@
 
         const input = document.getElementById("messageInput");
         const value = input.value.trim();
-
         if (!value) return;
 
         conversations[currentName].push({
@@ -841,9 +848,8 @@
       }
     );
 
-    // Show the first demo conversation
+    // Show the first demo conversation.
     renderMessages();
   </script>
-
 </body>
 </html>
