@@ -750,6 +750,113 @@
     .profile-save-button { background: #4968e8; color: white; }
     .profile-save-button:disabled { opacity: .6; cursor: wait; }
 
+
+
+    /* Group chat */
+    .group-create-button {
+      width: 100%;
+      margin-bottom: 9px;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: #4968e8;
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .group-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 0;
+      border-top: 1px solid #edf0f5;
+    }
+
+    .group-card:first-child { border-top: 0; }
+
+    .group-card.active { background: #f0f3ff; border-radius: 8px; padding-left: 5px; }
+
+    .group-card-icon {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #e8edff;
+      color: #4968e8;
+      font-size: 17px;
+    }
+
+    .group-card-main { flex: 1; min-width: 0; }
+    .group-card-name { font-size: 12px; font-weight: bold; overflow-wrap: anywhere; }
+    .group-card-meta { margin-top: 3px; font-size: 10px; color: #929bad; }
+
+    .group-tools {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #e8ebf2;
+    }
+
+    .group-tools select {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #e4e8f0;
+      border-radius: 8px;
+      background: #fff;
+      color: #20283a;
+      font-size: 11px;
+      margin: 5px 0 7px;
+    }
+
+    .group-tools-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .group-feedback { min-height: 16px; margin-top: 7px; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; color: #68738a; }
+    .group-feedback.error { color: #b42318; }
+    .group-feedback.success { color: #167747; }
+
+    .group-invite-card {
+      padding: 9px 0;
+      border-top: 1px solid #edf0f5;
+    }
+
+    .group-invite-card:first-child { border-top: 0; }
+    .group-invite-title { font-size: 11px; font-weight: bold; line-height: 1.4; }
+    .group-invite-meta { margin-top: 3px; font-size: 10px; color: #929bad; }
+    .group-invite-actions { display: flex; gap: 6px; margin-top: 7px; }
+
+    .group-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(25, 35, 60, .42);
+    }
+
+    .group-dialog {
+      width: 100%;
+      max-width: 430px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 18px 60px #10204030;
+    }
+
+    .group-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+    .group-dialog p { margin: 0 0 16px; color: #929bad; font-size: 12px; line-height: 1.5; }
+    .group-dialog label { display: block; margin: 13px 0 6px; font-size: 12px; font-weight: bold; }
+    .group-dialog input, .group-dialog textarea { width: 100%; padding: 11px; border: 1px solid #e4e8f0; border-radius: 8px; font: inherit; font-size: 13px; }
+    .group-dialog textarea { min-height: 75px; resize: vertical; }
+    .group-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .group-dialog-actions button { padding: 10px 14px; border: 0; border-radius: 8px; font-size: 12px; font-weight: bold; }
+    .group-cancel { background: #edf1ff; color: #4968e8; }
+    .group-create-submit { background: #4968e8; color: #fff; }
+    .group-create-submit:disabled { opacity: .6; cursor: wait; }
+
+
     @media (max-width: 850px) {
       .right { display: none; }
       .sidebar { width: 250px; }
@@ -764,6 +871,16 @@
       .contact-info,
       .community { display: none; }
       .people-section { padding: 8px 5px; }
+      .group-create-button { padding: 7px 4px; font-size: 10px; white-space: normal; }
+      .group-card { gap: 4px; flex-wrap: wrap; }
+      .group-card-icon { width: 27px; height: 27px; flex-basis: 27px; font-size: 13px; }
+      .group-card-name { font-size: 10px; }
+      .group-card-meta { font-size: 9px; }
+      .group-card .mini-button { padding: 6px; font-size: 10px; }
+      .group-tools select { font-size: 10px; padding: 7px 3px; }
+      .group-tools-actions .mini-button { font-size: 10px; padding: 6px 5px; }
+      .group-invite-title { font-size: 10px; }
+      .group-invite-meta { font-size: 9px; }
       .people-section-title,
       .sidebar-subtitle,
       .friend-search-row,
@@ -876,6 +993,30 @@
         <div id="friendsList">
           <div class="people-empty">Loading friends...</div>
         </div>
+      </div>
+
+
+      <div class="people-section" id="groupSection">
+        <div class="people-section-title">GROUP CHATS</div>
+        <button class="group-create-button" id="createGroupButton" type="button">＋ Create group</button>
+        <div id="groupsList"><div class="people-empty">Your groups will appear here.</div></div>
+        <div id="groupTools" class="group-tools hidden">
+          <div class="sidebar-subtitle" id="groupRoleLabel"></div>
+          <label class="sidebar-subtitle" for="groupInviteFriendSelect">Invite an accepted friend</label>
+          <select id="groupInviteFriendSelect">
+            <option value="">Choose a friend...</option>
+          </select>
+          <div class="group-tools-actions">
+            <button class="mini-button" id="groupInviteButton" type="button">Invite</button>
+            <button class="mini-button secondary" id="leaveGroupButton" type="button">Leave group</button>
+          </div>
+          <div class="group-feedback" id="groupFeedback" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="people-section" id="groupInvitationsSection">
+        <div class="people-section-title">GROUP INVITATIONS</div>
+        <div id="groupInvitations"><div class="people-empty">No group invitations.</div></div>
       </div>
 
       <div class="section">DEMO CONTACTS</div>
@@ -1011,6 +1152,25 @@
       <div class="profile-dialog-actions">
         <button class="profile-cancel-button" id="profileCancelButton" type="button">Cancel</button>
         <button class="profile-save-button" id="profileSaveButton" type="button">Save profile</button>
+      </div>
+    </div>
+  </section>
+
+
+
+  <!-- Create group dialog -->
+  <section class="group-modal hidden" id="groupCreateModal" role="dialog" aria-modal="true" aria-labelledby="groupCreateTitle">
+    <div class="group-dialog">
+      <h2 id="groupCreateTitle">Create a group</h2>
+      <p>Create a group and invite people who are already your OpenTalk friends.</p>
+      <label for="newGroupName">Group name</label>
+      <input id="newGroupName" type="text" maxlength="60" placeholder="e.g. Travel Friends">
+      <label for="newGroupDescription">Description (optional)</label>
+      <textarea id="newGroupDescription" maxlength="500" placeholder="What is this group about?"></textarea>
+      <div class="group-feedback" id="createGroupFeedback" role="status" aria-live="polite"></div>
+      <div class="group-dialog-actions">
+        <button class="group-cancel" id="cancelCreateGroupButton" type="button">Cancel</button>
+        <button class="group-create-submit" id="confirmCreateGroupButton" type="button">Create group</button>
       </div>
     </div>
   </section>
@@ -1288,6 +1448,7 @@
     function showLoggedOut() {
       profileLoadVersion += 1;
       stopPrivateChat();
+      stopGroupChat();
       stopPresence();
       clearSelectedChatAttachment();
       updateAttachmentAvailability();
@@ -1304,6 +1465,13 @@
       document.getElementById("friendsList").replaceChildren(
         createEmptyMessage("Log in to view your friends.")
       );
+      document.getElementById("groupsList").replaceChildren(
+        createEmptyMessage("Log in to view your groups.")
+      );
+      document.getElementById("groupInvitations").replaceChildren(
+        createEmptyMessage("Log in to view group invitations.")
+      );
+      document.getElementById("groupTools").classList.add("hidden");
       document.getElementById("friendSearchResult").replaceChildren();
       setPeopleFeedback("", "");
       setPresenceConnectionStatus("Log in to see online status.", false);
@@ -1347,6 +1515,7 @@
         if (currentUser && currentUser.id === user.id) {
           await startPresence(user);
           await refreshFriendData();
+          await refreshGroupData();
         }
       }, 0);
     }
@@ -2023,6 +2192,540 @@
       }
     );
 
+
+
+    // ==========================================
+    // 3B. GROUPS, INVITATIONS AND GROUP CHAT
+    // ==========================================
+
+    let activeGroup = null;
+    let activeGroupChannel = null;
+    let activeGroupGeneration = 0;
+    let activeGroupLoading = false;
+    let pendingGroupMessages = [];
+    let groupProfilesById = new Map();
+    let cachedFriendProfiles = [];
+    let activeGroupRole = null;
+
+    function setGroupFeedback(message, type) {
+      const element = document.getElementById("groupFeedback");
+      if (!element) return;
+      element.textContent = message || "";
+      element.className = "group-feedback" + (type ? " " + type : "");
+    }
+
+    function setCreateGroupFeedback(message, type) {
+      const element = document.getElementById("createGroupFeedback");
+      if (!element) return;
+      element.textContent = message || "";
+      element.className = "group-feedback" + (type ? " " + type : "");
+    }
+
+    function closeGroupCreateModal() {
+      document.getElementById("groupCreateModal").classList.add("hidden");
+      setCreateGroupFeedback("", "");
+    }
+
+    function openGroupCreateModal() {
+      if (!currentUser) return;
+      document.getElementById("newGroupName").value = "";
+      document.getElementById("newGroupDescription").value = "";
+      setCreateGroupFeedback("", "");
+      document.getElementById("groupCreateModal").classList.remove("hidden");
+      document.getElementById("newGroupName").focus();
+    }
+
+    async function createOpenTalkGroup() {
+      if (!currentUser) return;
+      const nameInput = document.getElementById("newGroupName");
+      const descriptionInput = document.getElementById("newGroupDescription");
+      const button = document.getElementById("confirmCreateGroupButton");
+      const name = nameInput.value.trim();
+      const description = descriptionInput.value.trim();
+
+      if (!name) {
+        setCreateGroupFeedback("Please enter a group name.", "error");
+        nameInput.focus();
+        return;
+      }
+      if (name.length > 60 || description.length > 500) {
+        setCreateGroupFeedback("The group name can be up to 60 characters and description up to 500 characters.", "error");
+        return;
+      }
+
+      button.disabled = true;
+      setCreateGroupFeedback("Creating group...", "");
+      try {
+        const { data, error } = await supabaseClient
+          .from("groups")
+          .insert({
+            name: name,
+            description: description || "",
+            created_by: currentUser.id
+          })
+          .select("id, name, description, created_by, created_at")
+          .single();
+
+        if (error) throw error;
+        closeGroupCreateModal();
+        await refreshGroupData();
+        await openGroupChat({ ...data, role: "owner" });
+      } catch (error) {
+        console.error("Creating group failed:", error);
+        setCreateGroupFeedback(error.message || "Could not create group.", "error");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function loadGroups() {
+      const container = document.getElementById("groupsList");
+      container.replaceChildren();
+
+      const { data: memberships, error: memberError } = await supabaseClient
+        .from("group_members")
+        .select("group_id, role")
+        .eq("user_id", currentUser.id);
+      if (memberError) throw memberError;
+
+      const groupIds = [...new Set((memberships || []).map(item => item.group_id))];
+      if (!groupIds.length) {
+        container.appendChild(createEmptyMessage("No groups yet. Create a group to get started."));
+        return;
+      }
+
+      const { data: groups, error: groupError } = await supabaseClient
+        .from("groups")
+        .select("id, name, description, created_by, created_at")
+        .in("id", groupIds)
+        .order("created_at", { ascending: false });
+      if (groupError) throw groupError;
+
+      const roleMap = new Map((memberships || []).map(item => [item.group_id, item.role]));
+      (groups || []).forEach(group => {
+        const row = document.createElement("div");
+        row.className = "group-card" + (activeGroup && activeGroup.id === group.id ? " active" : "");
+
+        const icon = document.createElement("div");
+        icon.className = "group-card-icon";
+        icon.textContent = "#";
+
+        const main = document.createElement("div");
+        main.className = "group-card-main";
+        const title = document.createElement("div");
+        title.className = "group-card-name";
+        title.textContent = group.name;
+        const meta = document.createElement("div");
+        meta.className = "group-card-meta";
+        meta.textContent = (roleMap.get(group.id) || "member").toUpperCase();
+        main.append(title, meta);
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mini-button secondary";
+        button.textContent = "Open";
+        button.addEventListener("click", function() {
+          openGroupChat({ ...group, role: roleMap.get(group.id) || "member" });
+        });
+
+        row.append(icon, main, button);
+        container.appendChild(row);
+      });
+    }
+
+    async function loadGroupInvitations() {
+      const container = document.getElementById("groupInvitations");
+      container.replaceChildren();
+
+      const { data: invites, error } = await supabaseClient
+        .from("group_invites")
+        .select("id, group_id, inviter_id, created_at")
+        .eq("invitee_id", currentUser.id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+
+      if (!invites || !invites.length) {
+        container.appendChild(createEmptyMessage("No pending group invitations."));
+        return;
+      }
+
+      const groupIds = [...new Set(invites.map(invite => invite.group_id))];
+      const inviterIds = [...new Set(invites.map(invite => invite.inviter_id))];
+
+      const [groupResult, profileResult] = await Promise.all([
+        supabaseClient.from("groups").select("id, name, description").in("id", groupIds),
+        supabaseClient.from("profiles").select("id, display_name").in("id", inviterIds)
+      ]);
+      if (groupResult.error) throw groupResult.error;
+      if (profileResult.error) throw profileResult.error;
+
+      const groupsMap = new Map((groupResult.data || []).map(item => [item.id, item]));
+      const profilesMap = new Map((profileResult.data || []).map(item => [item.id, item]));
+
+      invites.forEach(invite => {
+        const group = groupsMap.get(invite.group_id);
+        const inviter = profilesMap.get(invite.inviter_id);
+        const card = document.createElement("div");
+        card.className = "group-invite-card";
+
+        const title = document.createElement("div");
+        title.className = "group-invite-title";
+        title.textContent = group ? group.name : "OpenTalk group";
+        const meta = document.createElement("div");
+        meta.className = "group-invite-meta";
+        meta.textContent = "Invited by " + (inviter ? inviter.display_name : "an OpenTalk member");
+
+        const actions = document.createElement("div");
+        actions.className = "group-invite-actions";
+        const accept = document.createElement("button");
+        accept.type = "button";
+        accept.className = "mini-button";
+        accept.textContent = "Accept";
+        const decline = document.createElement("button");
+        decline.type = "button";
+        decline.className = "mini-button danger";
+        decline.textContent = "Decline";
+        accept.addEventListener("click", () => respondToGroupInvite(invite.id, "accepted", accept, decline));
+        decline.addEventListener("click", () => respondToGroupInvite(invite.id, "rejected", accept, decline));
+        actions.append(accept, decline);
+        card.append(title, meta, actions);
+        container.appendChild(card);
+      });
+    }
+
+    async function respondToGroupInvite(inviteId, status, acceptButton, declineButton) {
+      acceptButton.disabled = true;
+      declineButton.disabled = true;
+      try {
+        const { error } = await supabaseClient
+          .from("group_invites")
+          .update({ status: status })
+          .eq("id", inviteId)
+          .eq("invitee_id", currentUser.id)
+          .eq("status", "pending");
+        if (error) throw error;
+        await refreshGroupData();
+      } catch (error) {
+        console.error("Responding to group invitation failed:", error);
+        alert(error.message || "Could not update group invitation.");
+        acceptButton.disabled = false;
+        declineButton.disabled = false;
+      }
+    }
+
+    async function loadGroupInviteFriends(group) {
+      const select = document.getElementById("groupInviteFriendSelect");
+      const inviteButton = document.getElementById("groupInviteButton");
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose a friend...";
+      select.appendChild(placeholder);
+      inviteButton.disabled = true;
+
+      const { data: requests, error } = await supabaseClient
+        .from("friend_requests")
+        .select("sender_id, receiver_id")
+        .eq("status", "accepted")
+        .or("sender_id.eq." + currentUser.id + ",receiver_id.eq." + currentUser.id);
+      if (error) throw error;
+
+      const friendIds = [...new Set((requests || []).map(item =>
+        item.sender_id === currentUser.id ? item.receiver_id : item.sender_id
+      ))];
+      if (!friendIds.length) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Add friends before inviting them";
+        select.appendChild(option);
+        return;
+      }
+
+      const { data: currentMembers, error: membersError } = await supabaseClient
+        .from("group_members")
+        .select("user_id")
+        .eq("group_id", group.id);
+      if (membersError) throw membersError;
+      const memberIds = new Set((currentMembers || []).map(item => item.user_id));
+
+      const { data: profiles, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("id, display_name")
+        .in("id", friendIds);
+      if (profileError) throw profileError;
+
+      const eligible = (profiles || []).filter(profile => !memberIds.has(profile.id));
+      cachedFriendProfiles = eligible;
+      eligible.forEach(profile => {
+        const option = document.createElement("option");
+        option.value = profile.id;
+        option.textContent = profile.display_name || "OpenTalk Member";
+        select.appendChild(option);
+      });
+      if (!eligible.length) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "All your friends are already members";
+        select.appendChild(option);
+      } else {
+        inviteButton.disabled = false;
+      }
+    }
+
+    async function inviteFriendToGroup() {
+      if (!currentUser || !activeGroup || !["owner", "admin"].includes(activeGroupRole)) return;
+      const inviteeId = document.getElementById("groupInviteFriendSelect").value;
+      if (!inviteeId) {
+        setGroupFeedback("Choose a friend to invite.", "error");
+        return;
+      }
+      const button = document.getElementById("groupInviteButton");
+      button.disabled = true;
+      setGroupFeedback("Sending invitation...", "");
+      try {
+        const { error } = await supabaseClient
+          .from("group_invites")
+          .insert({
+            group_id: activeGroup.id,
+            inviter_id: currentUser.id,
+            invitee_id: inviteeId
+          });
+        if (error) {
+          if (error.code === "23505") throw new Error("A pending invitation already exists for this friend.");
+          throw error;
+        }
+        const friend = cachedFriendProfiles.find(profile => profile.id === inviteeId);
+        setGroupFeedback("Invitation sent to " + (friend ? friend.display_name : "your friend") + ".", "success");
+        await loadGroupInviteFriends(activeGroup);
+      } catch (error) {
+        console.error("Sending group invitation failed:", error);
+        setGroupFeedback(error.message || "Could not send invitation.", "error");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function leaveActiveGroup() {
+      if (!currentUser || !activeGroup) return;
+      if (activeGroupRole === "owner") {
+        setGroupFeedback("The group owner must transfer ownership before leaving.", "error");
+        return;
+      }
+      if (!window.confirm("Leave " + activeGroup.name + "? You will need a new invitation to rejoin.")) return;
+      const groupId = activeGroup.id;
+      try {
+        const { error } = await supabaseClient
+          .from("group_members")
+          .delete()
+          .eq("group_id", groupId)
+          .eq("user_id", currentUser.id);
+        if (error) throw error;
+        stopGroupChat();
+        messages.replaceChildren(createEmptyMessage("You left the group."));
+        document.getElementById("headName").textContent = "OpenTalk";
+        setChatStatus("You are no longer a member of this group.", false);
+        await refreshGroupData();
+      } catch (error) {
+        console.error("Leaving group failed:", error);
+        setGroupFeedback(error.message || "Could not leave group.", "error");
+      }
+    }
+
+    async function refreshGroupData() {
+      if (!currentUser) return;
+      try {
+        await Promise.all([loadGroups(), loadGroupInvitations()]);
+      } catch (error) {
+        console.error("Could not load group data:", error);
+        const container = document.getElementById("groupsList");
+        container.replaceChildren(createEmptyMessage("Group data error: " + (error.message || "Unknown error")));
+      }
+    }
+
+    function stopGroupChat() {
+      activeGroupGeneration += 1;
+      activeGroup = null;
+      activeGroupRole = null;
+      activeGroupLoading = false;
+      pendingGroupMessages = [];
+      groupProfilesById = new Map();
+      if (activeGroupChannel) {
+        const channel = activeGroupChannel;
+        activeGroupChannel = null;
+        supabaseClient.removeChannel(channel).catch(error => {
+          console.warn("Could not remove group channel:", error);
+        });
+      }
+      document.getElementById("groupTools").classList.add("hidden");
+      updateAttachmentAvailability();
+    }
+
+    function appendGroupMessage(record) {
+      if (!record || !record.id || renderedMessageIds.has(record.id)) return;
+      if (!activeGroup || record.group_id !== activeGroup.id) return;
+      renderedMessageIds.add(record.id);
+      const placeholder = messages.querySelector(".people-empty");
+      if (placeholder) placeholder.remove();
+
+      const element = document.createElement("div");
+      const isMine = record.sender_id === currentUser.id;
+      element.className = isMine ? "msg mine" : "msg";
+      const profile = groupProfilesById.get(record.sender_id);
+      const label = document.createElement("small");
+      label.textContent = isMine ? "You" : (profile ? profile.display_name : "Group member");
+      const paragraph = document.createElement("p");
+      paragraph.textContent = record.content;
+      const time = document.createElement("span");
+      time.className = "message-time";
+      time.textContent = formatMessageTime(record.created_at);
+      element.append(label, paragraph, time);
+      messages.appendChild(element);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function handleGroupRealtimeMessage(record, generation, groupId) {
+      if (generation !== activeGroupGeneration || !activeGroup || activeGroup.id !== groupId || !currentUser) return;
+      if (record.group_id !== groupId) return;
+      if (activeGroupLoading) {
+        pendingGroupMessages.push(record);
+        return;
+      }
+      appendGroupMessage(record);
+    }
+
+    async function openGroupChat(group) {
+      if (!currentUser || !group || !group.id) return;
+      stopPrivateChat();
+      stopGroupChat();
+      const generation = activeGroupGeneration;
+      activeGroup = group;
+      activeGroupRole = group.role || "member";
+      activeGroupLoading = true;
+      pendingGroupMessages = [];
+      renderedMessageIds.clear();
+      clearSelectedChatAttachment();
+      updateAttachmentAvailability();
+
+      document.querySelectorAll(".group-card").forEach(card => card.classList.remove("active"));
+      document.getElementById("headName").textContent = group.name;
+      setAvatarElement(document.getElementById("headAvatar"), { display_name: "Group" });
+      setAvatarElement(document.getElementById("profileAvatar"), { display_name: "Group" });
+      document.getElementById("profileName").textContent = group.name;
+      document.getElementById("profileBio").textContent = group.description || "OpenTalk group";
+      document.getElementById("activeFriendPresence").textContent = "Group conversation";
+      document.getElementById("activeFriendPresence").className = "friend-presence-status";
+      document.getElementById("profilePresenceStatus").textContent = "Group members";
+      document.getElementById("profilePresenceStatus").className = "friend-presence-status";
+      messageInput.placeholder = "Message " + group.name + "...";
+      setChatStatus("Connecting to group chat...", false);
+      messages.replaceChildren(createEmptyMessage("Loading group messages..."));
+      document.getElementById("groupTools").classList.remove("hidden");
+      document.getElementById("groupRoleLabel").textContent = "Your role: " + activeGroupRole;
+      document.getElementById("leaveGroupButton").classList.toggle("hidden", activeGroupRole === "owner");
+      document.getElementById("groupInviteButton").classList.toggle("hidden", !["owner", "admin"].includes(activeGroupRole));
+      document.getElementById("groupInviteFriendSelect").classList.toggle("hidden", !["owner", "admin"].includes(activeGroupRole));
+      setGroupFeedback("", "");
+
+      try {
+        const { data: memberRows, error: memberError } = await supabaseClient
+          .from("group_members")
+          .select("user_id, role")
+          .eq("group_id", group.id);
+        if (memberError) throw memberError;
+        const memberIds = [...new Set((memberRows || []).map(row => row.user_id))];
+        const { data: profiles, error: profilesError } = memberIds.length
+          ? await supabaseClient.from("profiles").select("id, display_name, avatar_url, bio, opentalk_id").in("id", memberIds)
+          : { data: [], error: null };
+        if (profilesError) throw profilesError;
+        groupProfilesById = new Map((profiles || []).map(profile => [profile.id, profile]));
+        const memberNames = (profiles || []).map(profile => profile.display_name || "Member");
+        document.getElementById("activeFriendPresence").textContent =
+          (memberIds.length || 0) + " group member" + (memberIds.length === 1 ? "" : "s");
+        document.getElementById("profilePresenceStatus").textContent = memberNames.join(" · ") || "No members";
+        await loadGroupInviteFriends(group);
+      } catch (error) {
+        console.error("Loading group members failed:", error);
+        setGroupFeedback("Could not load group members: " + (error.message || "Unknown error"), "error");
+      }
+
+      if (generation !== activeGroupGeneration || !activeGroup || activeGroup.id !== group.id) return;
+
+      const channel = supabaseClient
+        .channel("opentalk-group-" + group.id + "-" + generation)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "group_messages",
+            filter: "group_id=eq." + group.id
+          },
+          payload => handleGroupRealtimeMessage(payload.new, generation, group.id)
+        )
+        .subscribe(status => {
+          if (generation !== activeGroupGeneration) return;
+          if (status === "SUBSCRIBED") setChatStatus("Group real-time connected", false);
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            setChatStatus("Group real-time connection issue.", true);
+            console.error("Group realtime channel status:", status);
+          }
+        });
+      activeGroupChannel = channel;
+
+      try {
+        const { data, error } = await supabaseClient
+          .from("group_messages")
+          .select("id, group_id, sender_id, content, created_at")
+          .eq("group_id", group.id)
+          .order("created_at", { ascending: true });
+        if (generation !== activeGroupGeneration) return;
+        if (error) throw error;
+
+        messages.replaceChildren();
+        renderedMessageIds.clear();
+        if (!data || !data.length) {
+          messages.appendChild(createEmptyMessage("No group messages yet. Say hello!"));
+        } else {
+          data.forEach(appendGroupMessage);
+        }
+        activeGroupLoading = false;
+        const buffered = pendingGroupMessages.slice();
+        pendingGroupMessages = [];
+        buffered.forEach(appendGroupMessage);
+        messages.scrollTop = messages.scrollHeight;
+      } catch (error) {
+        if (generation !== activeGroupGeneration) return;
+        activeGroupLoading = false;
+        pendingGroupMessages = [];
+        messages.replaceChildren(createEmptyMessage("Could not load group messages: " + (error.message || "Unknown error")));
+        setChatStatus("Could not load group conversation", true);
+        console.error("Loading group messages failed:", error);
+      }
+
+      await refreshGroupListActiveStyle();
+    }
+
+    async function refreshGroupListActiveStyle() {
+      if (!activeGroup) return;
+      const rows = [...document.querySelectorAll("#groupsList .group-card")];
+      rows.forEach(row => row.classList.remove("active"));
+      const buttons = [...document.querySelectorAll("#groupsList button")];
+      const target = buttons.find(button => button.textContent === "Open" &&
+        button.parentElement.querySelector(".group-card-name")?.textContent === activeGroup.name);
+      if (target) target.parentElement.classList.add("active");
+    }
+
+    document.getElementById("createGroupButton").addEventListener("click", openGroupCreateModal);
+    document.getElementById("cancelCreateGroupButton").addEventListener("click", closeGroupCreateModal);
+    document.getElementById("confirmCreateGroupButton").addEventListener("click", createOpenTalkGroup);
+    document.getElementById("groupInviteButton").addEventListener("click", inviteFriendToGroup);
+    document.getElementById("leaveGroupButton").addEventListener("click", leaveActiveGroup);
+    document.getElementById("groupCreateModal").addEventListener("click", function(event) {
+      if (event.target === this) closeGroupCreateModal();
+    });
+
+
     // ==========================================
     // 4. DEMO AND REAL-TIME PRIVATE CHAT
     // ==========================================
@@ -2148,7 +2851,7 @@
       attachButton.disabled = !currentUser || !activeFriend;
       attachButton.title = activeFriend
         ? "Attach an image or file (maximum 10 MB)"
-        : "Open a real friend chat to attach files";
+        : (activeGroup ? "Group file attachments are not enabled yet" : "Open a real friend chat to attach files");
     }
 
     attachButton.addEventListener("click", function() {
@@ -2329,6 +3032,7 @@
     async function openPrivateChat(profile) {
       if (!currentUser || !profile || !profile.id) return;
 
+      stopGroupChat();
       const generation = ++activeChatGeneration;
       const previousChannel = activeChatChannel;
       activeChatChannel = null;
@@ -2464,6 +3168,7 @@
       if (!conversations[name]) return;
 
       stopPrivateChat();
+      stopGroupChat();
       clearSelectedChatAttachment();
       updateAttachmentAvailability();
       currentName = name;
@@ -2521,7 +3226,23 @@
         attachButton.disabled = true;
 
         try {
-          if (activeFriend) {
+          if (activeGroup) {
+            if (!currentUser) throw new Error("Please log in again.");
+            if (attachment) throw new Error("Group file attachments are not enabled yet. You can send text messages in groups for now.");
+            const { data, error } = await supabaseClient
+              .from("group_messages")
+              .insert({
+                group_id: activeGroup.id,
+                sender_id: currentUser.id,
+                content: value
+              })
+              .select("id, group_id, sender_id, content, created_at")
+              .single();
+            if (error) throw error;
+            appendGroupMessage(data);
+            setChatStatus("Group real-time connected", false);
+            messageInput.value = "";
+          } else if (activeFriend) {
             if (!currentUser) throw new Error("Please log in again.");
 
             let attachmentPath = null;
