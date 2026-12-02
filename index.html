@@ -483,6 +483,23 @@
       padding: 5px 0;
     }
 
+    .friend-presence-status {
+      display: block;
+      margin-top: 4px;
+      font-size: 10px;
+      color: #929bad;
+      line-height: 1.4;
+    }
+
+    .friend-presence-status.online {
+      color: #15945b;
+      font-weight: bold;
+    }
+
+    .friend-presence-status.offline {
+      color: #929bad;
+    }
+
     .sidebar-subtitle {
       font-size: 11px;
       color: #929bad;
@@ -615,6 +632,7 @@
 
       <div class="people-section">
         <div class="people-section-title">MY FRIENDS</div>
+        <div class="sidebar-subtitle" id="presenceConnectionStatus">Connecting online status...</div>
         <div id="friendsList">
           <div class="people-empty">Loading friends...</div>
         </div>
@@ -670,6 +688,7 @@
         <div>
           <strong id="headName">Alice</strong>
           <div class="chat-status" id="chatStatus">Demo conversation</div>
+          <div class="friend-presence-status" id="activeFriendPresence">Demo contact</div>
         </div>
 
         <div class="account-bar">
@@ -704,6 +723,7 @@
       <div class="avatar" id="profileAvatar">A</div>
       <strong id="profileName">Alice</strong>
       <p>OpenTalk Member</p>
+      <p class="friend-presence-status" id="profilePresenceStatus">Demo contact</p>
       <p>🌍 Connecting the world</p>
     </aside>
   </div>
@@ -745,6 +765,12 @@
     let pendingRealtimeMessages = [];
     let renderedMessageIds = new Set();
 
+    // Shared online presence for authenticated OpenTalk users.
+    let presenceChannel = null;
+    let presenceUserId = null;
+    let presenceHeartbeat = null;
+    let onlineUserIds = new Set();
+
     function showAuthMessage(message, type) {
       authMessage.textContent = message;
       authMessage.className = "auth-message show " + type;
@@ -763,6 +789,7 @@
     function showLoggedOut() {
       profileLoadVersion += 1;
       stopPrivateChat();
+      stopPresence();
       currentUser = null;
       authScreen.classList.remove("hidden");
       appScreen.classList.add("hidden");
@@ -775,6 +802,7 @@
       );
       document.getElementById("friendSearchResult").replaceChildren();
       setPeopleFeedback("", "");
+      setPresenceConnectionStatus("Log in to see online status.", false);
     }
 
     // Load the current user's OpenTalk ID from the profiles table.
@@ -812,6 +840,7 @@
       setTimeout(async function() {
         await loadOpenTalkId(user.id, requestVersion);
         if (currentUser && currentUser.id === user.id) {
+          await startPresence(user);
           await refreshFriendData();
         }
       }, 0);
@@ -917,6 +946,8 @@
 
     // Log out.
     async function signOut() {
+      // Save the final activity time before the auth session is cleared.
+      await updateOwnLastSeen();
       const { error } = await supabaseClient.auth.signOut();
 
       if (error) {
@@ -953,6 +984,197 @@
     // 3. FRIEND SEARCH AND FRIEND REQUESTS
     // ==========================================
 
+    // ==========================================
+    // 3A. ONLINE PRESENCE AND LAST SEEN
+    // ==========================================
+
+    function formatLastSeen(value) {
+      if (!value) return "Offline · last seen unavailable";
+      const timestamp = new Date(value).getTime();
+      if (!Number.isFinite(timestamp)) return "Offline · last seen unavailable";
+
+      const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+      if (seconds < 60) return "Last seen just now";
+      if (seconds < 3600) return "Last seen " + Math.floor(seconds / 60) + " min ago";
+      if (seconds < 86400) return "Last seen " + Math.floor(seconds / 3600) + " hr ago";
+      if (seconds < 604800) return "Last seen " + Math.floor(seconds / 86400) + " days ago";
+      return "Last seen " + new Date(timestamp).toLocaleDateString();
+    }
+
+    function setPresenceLabel(element, userId, lastSeenAt) {
+      if (!element) return;
+      if (onlineUserIds.has(userId)) {
+        element.textContent = "● Online";
+        element.className = "friend-presence-status online";
+      } else {
+        element.textContent = formatLastSeen(lastSeenAt);
+        element.className = "friend-presence-status offline";
+      }
+    }
+
+    function setPresenceConnectionStatus(message, isError) {
+      const element = document.getElementById("presenceConnectionStatus");
+      if (!element) return;
+      element.textContent = message;
+      element.style.color = isError ? "#b42318" : "#929bad";
+    }
+
+    function updatePresenceUI() {
+      document.querySelectorAll("[data-presence-user-id]").forEach(element => {
+        setPresenceLabel(
+          element,
+          element.dataset.presenceUserId,
+          element.dataset.lastSeenAt || null
+        );
+      });
+      updateActiveFriendPresence();
+    }
+
+    function updateActiveFriendPresence() {
+      const headerStatus = document.getElementById("activeFriendPresence");
+      const profileStatus = document.getElementById("profilePresenceStatus");
+
+      if (!activeFriend) {
+        if (headerStatus) {
+          headerStatus.textContent = "Demo contact";
+          headerStatus.className = "friend-presence-status";
+        }
+        if (profileStatus) {
+          profileStatus.textContent = "Demo contact";
+          profileStatus.className = "friend-presence-status";
+        }
+        return;
+      }
+
+      setPresenceLabel(headerStatus, activeFriend.id, activeFriend.last_seen_at);
+      setPresenceLabel(profileStatus, activeFriend.id, activeFriend.last_seen_at);
+    }
+
+    async function updateOwnLastSeen() {
+      if (!currentUser) return;
+      const { error } = await supabaseClient
+        .from("profiles")
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq("id", currentUser.id);
+
+      if (error) {
+        console.warn("Could not update last-seen timestamp:", error.message);
+      }
+    }
+
+    async function refreshVisibleLastSeen() {
+      if (!currentUser) return;
+      const userIds = [...new Set(
+        [...document.querySelectorAll("[data-presence-user-id]")]
+          .map(element => element.dataset.presenceUserId)
+          .filter(Boolean)
+      )];
+      if (userIds.length === 0) return;
+
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("id, last_seen_at")
+        .in("id", userIds);
+
+      if (error) {
+        console.warn("Could not refresh last-seen timestamps:", error.message);
+        return;
+      }
+
+      const seenById = new Map((data || []).map(profile => [profile.id, profile.last_seen_at]));
+      document.querySelectorAll("[data-presence-user-id]").forEach(element => {
+        const lastSeenAt = seenById.get(element.dataset.presenceUserId);
+        if (lastSeenAt) element.dataset.lastSeenAt = lastSeenAt;
+      });
+      if (activeFriend && seenById.has(activeFriend.id)) {
+        activeFriend.last_seen_at = seenById.get(activeFriend.id);
+      }
+      updatePresenceUI();
+    }
+
+    function applyPresenceState() {
+      if (!presenceChannel) return;
+      const state = presenceChannel.presenceState();
+      onlineUserIds = new Set(Object.keys(state || {}));
+      updatePresenceUI();
+      refreshVisibleLastSeen();
+    }
+
+    async function startPresence(user) {
+      if (!user || !user.id) return;
+      if (presenceChannel && presenceUserId === user.id) return;
+
+      await stopPresence();
+      presenceUserId = user.id;
+      setPresenceConnectionStatus("Connecting online status...", false);
+
+      const channel = supabaseClient.channel("opentalk-presence", {
+        config: {
+          private: true,
+          presence: { key: user.id, enabled: true }
+        }
+      });
+
+      channel
+        .on("presence", { event: "sync" }, applyPresenceState)
+        .on("presence", { event: "join" }, applyPresenceState)
+        .on("presence", { event: "leave" }, applyPresenceState);
+
+      presenceChannel = channel;
+      channel.subscribe(async function(status) {
+        if (presenceChannel !== channel || !currentUser || currentUser.id !== user.id) return;
+
+        if (status === "SUBSCRIBED") {
+          await updateOwnLastSeen();
+          try {
+            const trackStatus = await channel.track({
+              user_id: user.id,
+              online_at: new Date().toISOString()
+            });
+            if (trackStatus !== "ok") {
+              console.warn("Presence tracking response:", trackStatus);
+              setPresenceConnectionStatus("Online status could not be published.", true);
+            } else {
+              setPresenceConnectionStatus("Online status is active.", false);
+            }
+          } catch (error) {
+            console.error("Could not publish online presence:", error);
+            setPresenceConnectionStatus("Online status is unavailable. Check Realtime permissions.", true);
+          }
+
+          if (presenceHeartbeat) window.clearInterval(presenceHeartbeat);
+          presenceHeartbeat = window.setInterval(function() {
+            if (currentUser && currentUser.id === user.id) updateOwnLastSeen();
+          }, 60000);
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("OpenTalk presence channel status:", status);
+          setPresenceConnectionStatus("Online status unavailable. Check Realtime permissions.", true);
+        }
+      });
+    }
+
+    async function stopPresence() {
+      if (presenceHeartbeat) {
+        window.clearInterval(presenceHeartbeat);
+        presenceHeartbeat = null;
+      }
+
+      const channel = presenceChannel;
+      presenceChannel = null;
+      presenceUserId = null;
+      onlineUserIds.clear();
+      updatePresenceUI();
+
+      if (channel) {
+        try { await channel.untrack(); } catch (error) {
+          console.warn("Could not untrack presence:", error.message);
+        }
+        try { await supabaseClient.removeChannel(channel); } catch (error) {
+          console.warn("Could not remove presence channel:", error.message);
+        }
+      }
+    }
+
     function createEmptyMessage(message) {
       const element = document.createElement("div");
       element.className = "people-empty";
@@ -985,7 +1207,13 @@
       id.className = "people-card-id";
       id.textContent = profile.opentalk_id || "";
 
-      info.append(name, id);
+      const presence = document.createElement("div");
+      presence.className = "friend-presence-status offline";
+      presence.dataset.presenceUserId = profile.id;
+      presence.dataset.lastSeenAt = profile.last_seen_at || "";
+      setPresenceLabel(presence, profile.id, profile.last_seen_at);
+
+      info.append(name, id, presence);
       card.append(avatar, info);
       return { card, info };
     }
@@ -1020,7 +1248,7 @@
       try {
         const { data: profile, error } = await supabaseClient
           .from("profiles")
-          .select("id, display_name, opentalk_id")
+          .select("id, display_name, opentalk_id, last_seen_at")
           .eq("opentalk_id", opentalkId)
           .maybeSingle();
 
@@ -1151,7 +1379,7 @@
       const senderIds = [...new Set(requests.map(request => request.sender_id))];
       const { data: profiles, error: profileError } = await supabaseClient
         .from("profiles")
-        .select("id, display_name, opentalk_id")
+        .select("id, display_name, opentalk_id, last_seen_at")
         .in("id", senderIds);
 
       if (profileError) throw profileError;
@@ -1234,7 +1462,7 @@
 
       const { data: profiles, error: profileError } = await supabaseClient
         .from("profiles")
-        .select("id, display_name, opentalk_id")
+        .select("id, display_name, opentalk_id, last_seen_at")
         .in("id", friendIds);
 
       if (profileError) throw profileError;
@@ -1266,6 +1494,7 @@
           loadIncomingRequests(),
           loadFriends()
         ]);
+        updatePresenceUI();
       } catch (error) {
         console.error("Could not load friend data:", error);
         setPeopleFeedback(
@@ -1411,6 +1640,7 @@
       document.getElementById("profileAvatar").textContent = letter;
       document.getElementById("profileName").textContent =
         profile.display_name || "OpenTalk Friend";
+      updateActiveFriendPresence();
       setChatStatus("Connecting to real-time chat...", false);
       messageInput.placeholder = "Message " + (profile.display_name || "your friend") + "...";
       messages.replaceChildren(createEmptyMessage("Loading conversation..."));
@@ -1526,6 +1756,7 @@
       document.getElementById("headAvatar").textContent = letter;
       document.getElementById("profileAvatar").textContent = letter;
       document.getElementById("profileName").textContent = name;
+      updateActiveFriendPresence();
       setChatStatus("Demo conversation — messages are not sent to real users", false);
       messageInput.placeholder = "Write a demo message...";
 
