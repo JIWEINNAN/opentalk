@@ -354,6 +354,131 @@
 
     .right p { font-size: 12px; color: #929bad; }
 
+    /* Friend search and friend management */
+    .people-section {
+      border: 1px solid #e8ebf2;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0 4px;
+      background: #fcfdff;
+    }
+
+    .people-section-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #64708a;
+      margin-bottom: 9px;
+    }
+
+    .friend-search-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .friend-search-row input {
+      width: 100%;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid #e4e8f0;
+      border-radius: 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .friend-search-row input:focus { border-color: #4968e8; }
+
+    .mini-button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #4968e8;
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .mini-button.secondary {
+      background: #edf1ff;
+      color: #4968e8;
+    }
+
+    .mini-button.danger {
+      background: #fff0f0;
+      color: #b42318;
+    }
+
+    .mini-button:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .people-feedback {
+      min-height: 16px;
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #68738a;
+      overflow-wrap: anywhere;
+    }
+
+    .people-feedback.error { color: #b42318; }
+    .people-feedback.success { color: #167747; }
+
+    .people-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 0;
+      border-top: 1px solid #edf0f5;
+    }
+
+    .people-card:first-child { border-top: 0; }
+
+    .people-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .people-card-name {
+      font-size: 12px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+
+    .people-card-id {
+      margin-top: 3px;
+      font-size: 10px;
+      color: #929bad;
+      overflow-wrap: anywhere;
+    }
+
+    .people-card-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .people-empty {
+      color: #929bad;
+      font-size: 11px;
+      line-height: 1.5;
+      padding: 5px 0;
+    }
+
+    .sidebar-subtitle {
+      font-size: 11px;
+      color: #929bad;
+      margin: 4px 0 8px;
+      line-height: 1.5;
+    }
+
+    .sidebar {
+      height: 100vh;
+      min-height: 100vh;
+      overflow-y: auto;
+    }
+
     @media (max-width: 850px) {
       .right { display: none; }
       .sidebar { width: 250px; }
@@ -364,10 +489,18 @@
       .sidebar { width: 85px; padding: 12px 8px; }
       .logo { font-size: 17px; }
       .tagline,
-      .search,
       .section,
       .contact-info,
       .community { display: none; }
+      .people-section { padding: 8px 5px; }
+      .people-section-title,
+      .sidebar-subtitle,
+      .friend-search-row,
+      #friendSearchFeedback,
+      #friendSearchResult,
+      #incomingRequests,
+      #friendsList { display: none; }
+      .search { display: none; }
       .contact { justify-content: center; padding: 12px 0; }
       .header { padding: 12px; }
       .account-email,
@@ -439,15 +572,47 @@
       <div class="logo">🌍 OpenTalk</div>
       <div class="tagline">Connect the World. No Borders.</div>
 
+      <div class="people-section">
+        <div class="people-section-title">FIND PEOPLE</div>
+        <div class="sidebar-subtitle">Search using someone's OpenTalk ID.</div>
+        <form class="friend-search-row" id="friendSearchForm">
+          <input
+            id="friendIdSearch"
+            type="text"
+            placeholder="OT-..."
+            autocomplete="off"
+            aria-label="Search by OpenTalk ID"
+          >
+          <button class="mini-button" id="friendSearchButton" type="submit">Find</button>
+        </form>
+        <div id="friendSearchFeedback" class="people-feedback" role="status" aria-live="polite"></div>
+        <div id="friendSearchResult"></div>
+      </div>
+
+      <div class="people-section">
+        <div class="people-section-title">FRIEND REQUESTS</div>
+        <div id="incomingRequests">
+          <div class="people-empty">Loading requests...</div>
+        </div>
+      </div>
+
+      <div class="people-section">
+        <div class="people-section-title">MY FRIENDS</div>
+        <div id="friendsList">
+          <div class="people-empty">Loading friends...</div>
+        </div>
+      </div>
+
+      <div class="section">DEMO CONTACTS</div>
+      <div class="sidebar-subtitle">These are sample conversations, not real users.</div>
+
       <input
         class="search"
         id="search"
         type="search"
-        placeholder="Search contacts..."
-        aria-label="Search contacts"
+        placeholder="Search demo chats..."
+        aria-label="Search demo chats"
       >
-
-      <div class="section">MESSAGES</div>
 
       <div id="contacts">
         <button class="contact active" type="button" data-contact="Alice">
@@ -553,6 +718,7 @@
 
     // Prevent an older profile request from overwriting a newer login state.
     let profileLoadVersion = 0;
+    let currentUser = null;
 
     function showAuthMessage(message, type) {
       authMessage.textContent = message;
@@ -571,9 +737,18 @@
 
     function showLoggedOut() {
       profileLoadVersion += 1;
+      currentUser = null;
       authScreen.classList.remove("hidden");
       appScreen.classList.add("hidden");
       accountIdElement.textContent = "OpenTalk ID: —";
+      document.getElementById("incomingRequests").replaceChildren(
+        createEmptyMessage("Log in to view friend requests.")
+      );
+      document.getElementById("friendsList").replaceChildren(
+        createEmptyMessage("Log in to view your friends.")
+      );
+      document.getElementById("friendSearchResult").replaceChildren();
+      setPeopleFeedback("", "");
     }
 
     // Load the current user's OpenTalk ID from the profiles table.
@@ -597,6 +772,7 @@
     }
 
     function showLoggedIn(user) {
+      currentUser = user;
       authScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
 
@@ -606,9 +782,12 @@
       const requestVersion = ++profileLoadVersion;
       accountIdElement.textContent = "OpenTalk ID: Loading...";
 
-      // Defer the database request until the auth-state callback has returned.
-      setTimeout(function() {
-        loadOpenTalkId(user.id, requestVersion);
+      // Defer Supabase queries until the auth-state callback has returned.
+      setTimeout(async function() {
+        await loadOpenTalkId(user.id, requestVersion);
+        if (currentUser && currentUser.id === user.id) {
+          await refreshFriendData();
+        }
       }, 0);
     }
 
@@ -745,7 +924,332 @@
     });
 
     // ==========================================
-    // 3. DEMO CHAT INTERFACE
+    // 3. FRIEND SEARCH AND FRIEND REQUESTS
+    // ==========================================
+
+    function createEmptyMessage(message) {
+      const element = document.createElement("div");
+      element.className = "people-empty";
+      element.textContent = message;
+      return element;
+    }
+
+    function setPeopleFeedback(message, type) {
+      const element = document.getElementById("friendSearchFeedback");
+      element.textContent = message;
+      element.className = "people-feedback" + (type ? " " + type : "");
+    }
+
+    function createPeopleCard(profile) {
+      const card = document.createElement("div");
+      card.className = "people-card";
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = (profile.display_name || "U").charAt(0).toUpperCase();
+
+      const info = document.createElement("div");
+      info.className = "people-card-info";
+
+      const name = document.createElement("div");
+      name.className = "people-card-name";
+      name.textContent = profile.display_name || "OpenTalk Member";
+
+      const id = document.createElement("div");
+      id.className = "people-card-id";
+      id.textContent = profile.opentalk_id || "";
+
+      info.append(name, id);
+      card.append(avatar, info);
+      return { card, info };
+    }
+
+    async function searchOpenTalkUser() {
+      if (!currentUser) {
+        setPeopleFeedback("Please log in first.", "error");
+        return;
+      }
+
+      const input = document.getElementById("friendIdSearch");
+      const searchButton = document.getElementById("friendSearchButton");
+      const searchResult = document.getElementById("friendSearchResult");
+      const opentalkId = input.value.trim().toUpperCase();
+
+      searchResult.replaceChildren();
+      setPeopleFeedback("", "");
+
+      if (!opentalkId) {
+        setPeopleFeedback("Enter the person's OpenTalk ID.", "error");
+        return;
+      }
+
+      if (!/^OT-[A-F0-9]{32}$/.test(opentalkId)) {
+        setPeopleFeedback("Please enter a valid ID in the format OT- followed by 32 letters or numbers.", "error");
+        return;
+      }
+
+      searchButton.disabled = true;
+      setPeopleFeedback("Searching...", "");
+
+      try {
+        const { data: profile, error } = await supabaseClient
+          .from("profiles")
+          .select("id, display_name, opentalk_id")
+          .eq("opentalk_id", opentalkId)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!profile) {
+          setPeopleFeedback("No OpenTalk user found with that ID.", "error");
+          return;
+        }
+
+        const { card, info } = createPeopleCard(profile);
+
+        if (profile.id === currentUser.id) {
+          const note = document.createElement("div");
+          note.className = "people-card-id";
+          note.textContent = "This is your own account.";
+          info.appendChild(note);
+          searchResult.appendChild(card);
+          setPeopleFeedback("You cannot add yourself as a friend.", "error");
+          return;
+        }
+
+        const { data: existingRequests, error: requestError } = await supabaseClient
+          .from("friend_requests")
+          .select("id, sender_id, receiver_id, status")
+          .or(
+            "and(sender_id.eq." + currentUser.id + ",receiver_id.eq." + profile.id + ")," +
+            "and(sender_id.eq." + profile.id + ",receiver_id.eq." + currentUser.id + ")"
+          );
+
+        if (requestError) throw requestError;
+
+        const existing = (existingRequests || [])[0];
+        const actions = document.createElement("div");
+        actions.className = "people-card-actions";
+
+        if (existing && existing.status === "accepted") {
+          const label = document.createElement("span");
+          label.className = "people-card-id";
+          label.textContent = "Already friends";
+          actions.appendChild(label);
+        } else if (existing && existing.status === "pending" && existing.sender_id === currentUser.id) {
+          const label = document.createElement("span");
+          label.className = "people-card-id";
+          label.textContent = "Request sent";
+          actions.appendChild(label);
+        } else if (existing && existing.status === "pending" && existing.receiver_id === currentUser.id) {
+          const label = document.createElement("span");
+          label.className = "people-card-id";
+          label.textContent = "They sent you a request";
+          actions.appendChild(label);
+        } else if (existing && existing.status === "rejected") {
+          const label = document.createElement("span");
+          label.className = "people-card-id";
+          label.textContent = "Previous request was declined";
+          actions.appendChild(label);
+        } else {
+          const addButton = document.createElement("button");
+          addButton.type = "button";
+          addButton.className = "mini-button";
+          addButton.textContent = "Add friend";
+          addButton.addEventListener("click", function() {
+            sendFriendRequest(profile);
+          });
+          actions.appendChild(addButton);
+        }
+
+        card.appendChild(actions);
+        searchResult.appendChild(card);
+        setPeopleFeedback("User found.", "success");
+      } catch (error) {
+        console.error("Friend search failed:", error);
+        setPeopleFeedback(error.message || "Could not search for this user.", "error");
+      } finally {
+        searchButton.disabled = false;
+      }
+    }
+
+    async function sendFriendRequest(profile) {
+      if (!currentUser) return;
+
+      const buttons = document.querySelectorAll("#friendSearchResult button");
+      buttons.forEach(button => button.disabled = true);
+
+      try {
+        const { error } = await supabaseClient
+          .from("friend_requests")
+          .insert({
+            sender_id: currentUser.id,
+            receiver_id: profile.id
+          });
+
+        if (error) {
+          if (error.code === "23505") {
+            throw new Error("A friend request already exists for this user.");
+          }
+          throw error;
+        }
+
+        setPeopleFeedback("Friend request sent to " + (profile.display_name || "this user") + ".", "success");
+        await searchOpenTalkUser();
+        await refreshFriendData();
+      } catch (error) {
+        console.error("Sending friend request failed:", error);
+        setPeopleFeedback(error.message || "Could not send friend request.", "error");
+        buttons.forEach(button => button.disabled = false);
+      }
+    }
+
+    async function loadIncomingRequests() {
+      const container = document.getElementById("incomingRequests");
+      container.replaceChildren();
+
+      const { data: requests, error } = await supabaseClient
+        .from("friend_requests")
+        .select("id, sender_id, created_at")
+        .eq("receiver_id", currentUser.id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      if (!requests || requests.length === 0) {
+        container.appendChild(createEmptyMessage("No pending friend requests."));
+        return;
+      }
+
+      const senderIds = [...new Set(requests.map(request => request.sender_id))];
+      const { data: profiles, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("id, display_name, opentalk_id")
+        .in("id", senderIds);
+
+      if (profileError) throw profileError;
+      const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+
+      requests.forEach(request => {
+        const profile = profileMap.get(request.sender_id);
+        if (!profile) return;
+
+        const { card, info } = createPeopleCard(profile);
+        const actions = document.createElement("div");
+        actions.className = "people-card-actions";
+
+        const acceptButton = document.createElement("button");
+        acceptButton.type = "button";
+        acceptButton.className = "mini-button";
+        acceptButton.textContent = "Accept";
+        acceptButton.addEventListener("click", function() {
+          respondToFriendRequest(request.id, "accepted", acceptButton, rejectButton);
+        });
+
+        const rejectButton = document.createElement("button");
+        rejectButton.type = "button";
+        rejectButton.className = "mini-button danger";
+        rejectButton.textContent = "Decline";
+        rejectButton.addEventListener("click", function() {
+          respondToFriendRequest(request.id, "rejected", acceptButton, rejectButton);
+        });
+
+        actions.append(acceptButton, rejectButton);
+        card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+
+    async function respondToFriendRequest(requestId, status, firstButton, secondButton) {
+      firstButton.disabled = true;
+      secondButton.disabled = true;
+
+      try {
+        const { error } = await supabaseClient
+          .from("friend_requests")
+          .update({ status: status })
+          .eq("id", requestId)
+          .eq("receiver_id", currentUser.id)
+          .eq("status", "pending");
+
+        if (error) throw error;
+
+        await refreshFriendData();
+      } catch (error) {
+        console.error("Updating friend request failed:", error);
+        alert(error.message || "Could not update friend request.");
+        firstButton.disabled = false;
+        secondButton.disabled = false;
+      }
+    }
+
+    async function loadFriends() {
+      const container = document.getElementById("friendsList");
+      container.replaceChildren();
+
+      const { data: requests, error } = await supabaseClient
+        .from("friend_requests")
+        .select("sender_id, receiver_id, created_at")
+        .eq("status", "accepted")
+        .or("sender_id.eq." + currentUser.id + ",receiver_id.eq." + currentUser.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      const friendIds = [...new Set((requests || []).map(request =>
+        request.sender_id === currentUser.id ? request.receiver_id : request.sender_id
+      ))];
+
+      if (friendIds.length === 0) {
+        container.appendChild(createEmptyMessage("Your accepted friends will appear here."));
+        return;
+      }
+
+      const { data: profiles, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("id, display_name, opentalk_id")
+        .in("id", friendIds);
+
+      if (profileError) throw profileError;
+
+      (profiles || []).forEach(profile => {
+        const { card } = createPeopleCard(profile);
+        const status = document.createElement("span");
+        status.className = "people-card-id";
+        status.textContent = "Friend";
+        card.appendChild(status);
+        container.appendChild(card);
+      });
+    }
+
+    async function refreshFriendData() {
+      if (!currentUser) return;
+
+      try {
+        await Promise.all([
+          loadIncomingRequests(),
+          loadFriends()
+        ]);
+      } catch (error) {
+        console.error("Could not load friend data:", error);
+        setPeopleFeedback(
+          "Friend data could not be loaded: " + (error.message || "Unknown error"),
+          "error"
+        );
+      }
+    }
+
+    document.getElementById("friendSearchForm").addEventListener(
+      "submit",
+      function(event) {
+        event.preventDefault();
+        searchOpenTalkUser();
+      }
+    );
+
+    // ==========================================
+    // 4. DEMO CHAT INTERFACE
     // ==========================================
 
     const conversations = {
